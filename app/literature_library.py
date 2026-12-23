@@ -239,9 +239,9 @@ LITERATURE_CATALOGUE: list[dict] = [
             "with \"the zone as the unit of measurement\", and that technical survey \"is not foreseen\" for the "
             "baseline areas, which go to clearance after non-technical survey (pp. 134, 136; notebook section 1.1). "
             "Also notes that the remaining mines in Colombia are predominantly improvised (p. 123), that in 2024 "
-            "almost half of clearance found no anti-personnel mines, and that after the 2025 suspension of US funding "
-            "one operator reported temporarily losing up to two-thirds of its clearance teams (pp. 125, 136; "
-            "`module_summary.pdf`)."
+            "almost half of the civilian operators' clearance found no anti-personnel mines, and that after the 2025 "
+            "suspension of US funding one operator reported temporarily losing up to two-thirds of its clearance teams "
+            "(pp. 125, 136). `module_summary.pdf` cites the 2026 edition."
         ),
         "codebase_grounding": (
             "The main policy's `Criteria.technical_survey = False` (`twin/config.py`), under which a hazardous area "
@@ -694,7 +694,7 @@ LITERATURE_CATALOGUE: list[dict] = [
             "writing\" (p. 2; `module_summary.pdf`)."
         ),
         "codebase_grounding": (
-            "Cited in `module_summary.pdf` (Evaluation and Reflection; Professional Relevance) for a structural gap in "
+            "Cited in `module_summary.pdf` (Evaluation and Reflection) for a structural gap in "
             "how the twin models people: the twin's teams (`twin/config.py`, `twin/core.py`) carry no EOD "
             "qualification levels, so its plans assume any clearance team can take any task, and the dossier "
             "reviewer's four outcomes (`twin/rules.py`) include no EOD spot task for single finds."
@@ -732,7 +732,7 @@ LITERATURE_CATALOGUE: list[dict] = [
             "its own, recognised only alongside the equivalent EOD qualification (`module_summary.pdf`)."
         ),
         "codebase_grounding": (
-            "Cited in `module_summary.pdf` alongside IMAS 09.30 (UNMAS, 2022) and Mine Action Review (2025, p. 123), "
+            "Cited in `module_summary.pdf` alongside IMAS 09.30 (UNMAS, 2022) and Mine Action Review (2026, p. 116), "
             "which reports that the remaining mines in Colombia are predominantly improvised; the paper adds, from "
             "Travis's own experience, that such tasks call for a Level 3+ operator. The twin's teams carry no "
             "qualification levels (`twin/config.py`, `twin/core.py`). Before any field use, teams would need "
@@ -902,14 +902,15 @@ def plot_literature_traceability_diagram() -> plt.Figure:
 RISK_REGISTER_FILE = "docs/risk_register.md"
 REGISTER_EVIDENCE_COLUMN = "Evidence from the full run"
 REGISTER_SHOWN_COLUMNS = ["ID", "Risk", "Control in the twin", "What remains", "Owner"]
-# Passages of the register's other columns that report results of the season replay, the injected scenarios or the
-# expert review. This screen is not the Evaluation screen, so they are not shown here: (risk ID, column) -> (the
+# Passages of the register's other columns that report results of the season replay or the injected scenarios. This
+# screen is not the Evaluation screen, so they are not shown here: (risk ID, column) -> (the
 # passage as the register writes it, what it reports).
 REGISTER_RESULT_PASSAGES = {
     ("Me2", "Control in the twin"): (" (noticed the same week and cleared in 20 of 20 seasons)",
                                      "a result of the injected scenarios"),
-    ("Me3", "What remains"): ("From 14 judged reviews, the error rate is not known", "from the expert review"),
-    ("Me5", "What remains"): ("A P90 week reads as safer than it is", "a result of the season replay"),
+    ("Me5", "What remains"): ("The twin still shows the P90 week as made, which reads as safer than it is; a corrected one "
+                              "leaves most zones with no date, and gives its dates nearly all to two zones",
+                              "a result of the season replay"),
     ("Ma2", "What remains"): ("A two-week delay in 4 of 20 seasons", "a result of the injected scenarios"),
 }
 

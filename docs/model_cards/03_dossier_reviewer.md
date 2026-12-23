@@ -50,6 +50,12 @@ review of 14 of them (`runs/expert_review.csv`).
 - One more slip among the 12, with no effect on the outcome: at ABE-0324's second visit, the agent classed the
   president of the community action board as second-hand (class 5), where it had given her class 4 at the first visit,
   as her true class is.
+- Every reading, counted against the field's key (by Claude, 23 December 2026; the paper's supplement, S6): of the 268
+  readings in the 96 registers (233 items, some read again at a later visit), 43 differ from the key in evidence class
+  or reliability, and 12, in 11 reviews, cross a line the rules use. Those 12 are 10 items of three kinds: 4 of the 5
+  accidents whose place a witness could show, read as indirect, not direct; and 3 of the 9 reports of an armed group's
+  camp and 3 of the 20 from a community board's president, read as second-hand, not first-hand. The outcome changed in
+  2 reviews, the 2 that differ.
 
 ## Ethical considerations
 - Automation bias: a person signing off may follow the agent's errors (Parasuraman & Manzey, 2010). Its reading errors

@@ -49,6 +49,13 @@ def main() -> None:
     assert "Mine Action Review (2025)" in ordnance_library.MAR_NOTE
     assert "IMAS 09.30" in ordnance_library.MAR_NOTE
 
+    # The library screen leaves out the risk register's passages that report results, found by their exact words, so each
+    # must stand in docs/risk_register.md as the code has it
+    _, register = literature_library.read_risk_register(ROOT)
+    for (risk_id, column), (passage, _) in literature_library.REGISTER_RESULT_PASSAGES.items():
+        text = register.loc[register["ID"] == risk_id, column].item()
+        assert passage in text, f"{risk_id}, {column}: {passage!r} is not in the register"
+
     fig_t = literature_library.plot_literature_traceability_diagram()
     plt.close(fig_t)
 

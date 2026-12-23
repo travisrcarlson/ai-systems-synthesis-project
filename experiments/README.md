@@ -15,6 +15,12 @@ The settings, the measures and the rules for calling a fix an improvement were f
 
 The gain from a second visit is a best case. In the simulated field each visit is a fresh draw, so what the first misses the second usually finds; in the field, the people who did not know the first time may still not know.
 
+**Three notes, added after a fresh read on the evening of 23 December:**
+
+- The 28 areas behind the 1.40 were cancelled on reports of safe use, 25 of them at the first visit. "After visits that found nothing", below, fits 27: one, ECV-0118, had a second-hand report of an accident at its first visit, which the second visit's reports explained away.
+- A visit that finds nothing hears the same kinds of report in the simulated field whether or not the area holds mines. So a third source or ten years of safe use helps here only because fewer visits meet it, which sends a team back; the replay cannot say what either is worth in the field.
+- The surer percentile's dates go nearly all to two zones: ECV-Z16 and ECV-Z19 hold 21 of the 22 on seeds 0 to 19 and 20 of the 22 on the new seeds. The correction is tested on new seasons, not on new zones, and the exact intervals, which take the dates as independent, are too narrow.
+
 ## Test A: stricter rules for cancelling land
 **The failure.** Every area with mines that the main policy released by decision (1.40 a season) was cancelled after visits that found nothing. In the simulated field, a visit to mined land finds nothing 15% of the time and can then return first-hand reports of safe use, which meet the pilot's criteria for cancelling.
 
@@ -55,4 +61,4 @@ With the main environment (`requirements.txt`), from the repository's root:
 python experiments/two_fixes.py
 ```
 
-It runs the seasons that are not saved yet in `runs/experiments/`, in worker processes (`N_JOBS`, as for the replay; 2 keeps the planner clear of its two-minute limit, which 8 at once can hit), and writes the tables there. It calls no language model and needs no key. As in the replay, a saved season is used again only if the code, the rules, the models, the data and the libraries' versions are the same; a stopped run resumes. `python experiments/summarise.py` makes the tables again from the saved seasons, and `python experiments/test_two_fixes.py` runs the tests.
+It runs the seasons that are not saved yet in `runs/experiments/`, in worker processes (`N_JOBS`, as for the replay; 2 keeps the planner clear of its two-minute limit, which 8 at once can hit), and writes the tables there. It calls no language model and needs no key. As in the replay, a saved season is used again only if the code, the rules, the models, the data and the versions of Python and the libraries are the same; a stopped run resumes. `python experiments/summarise.py` makes the tables again from the saved seasons, and `python experiments/test_two_fixes.py` runs the tests.

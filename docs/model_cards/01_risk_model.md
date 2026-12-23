@@ -46,15 +46,16 @@ RELand's grid of 26,761 cells in 15 municipalities of Antioquia (Dulce Rubio et 
 - Expected against observed mine areas under the gate's chances, by municipality: from 8.68 expected and 1 observed in
   Chigorodó (0.12 times) to 14.69 expected and 66 observed in Sonsón (4.49 times).
 - 27 zones flagged "insufficient evidence": 18 in San Roque, 9 in Sonsón.
-- The integer programme's first 25 zones for survey: 21.5 mine areas expected, 9 observed (section 6.3).
+- The 14 zones that the integer programme's first plan sends survey to: 21.5 mine areas expected, 9 observed
+  (section 6.3).
 - In the season replay, against nearness alone: 3.4 more mine areas found and 1.3 more cleared a season (higher in 17
   of 20 seeds), and 1.75 fewer zones declared free. Learning in the season: 1.2 more zones declared free a season, and
   0.35 more areas released with mines (28 against 21 over the 20 seasons, with no consistent effect seed by seed;
   section 11.3).
 
 ## Ethical considerations
-- Chances that are too low leave people waiting: in seed 0's season, no team went to Sonsón, the largest
-  municipality, so the season's learning could not correct its chances.
+- Chances that are too low leave people waiting: in none of the main policy's 20 seasons did a team go to Sonsón,
+  the largest municipality, so the season's learning could not correct its chances.
 - The labels mark cells with a confirmed hazardous area or a cleared area where mines were found, so they also
   reflect where surveys and accidents happened, and a model learns that pattern too.
 - No coordinates are shown; the chances appear by area and zone, inside the twin.
