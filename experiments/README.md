@@ -4,6 +4,17 @@ The paper's evaluation names a fix for each failure it found. This folder tests 
 
 The settings, the measures and the rules for calling a fix an improvement were fixed before any result, and are kept below as they were written. The commit that adds them comes before the one that adds the results.
 
+## What came out
+140 seasons, none with a plan stopped by the solver's time limit; the main policy's 20 on seeds 0 to 19 are identical to those saved in `runs/replay/`. The supplement's section S8 has the tables.
+
+- **Every stricter rule released fewer areas with mines, and declared fewer zones free.** The main policy released 1.40 a season and declared 12.6 zones free. Three sources gave 0.80 and 10.3; ten years, 0.90 and 11.0; a second visit, 0.45 and 10.6; all three together, 0.15 and 8.1. Mine areas cleared did not change. By the rule below, all but ten years (*p* = .07) count as improvements.
+- **The strictest held on the new seeds:** 0.15 a season against 1.60, with 8.6 zones free against 13.1. No setting reached the design's target of none.
+- **Mine areas that nobody flagged still left with their zones,** about one a season under every setting.
+- **The forecast can be corrected, mostly by giving fewer dates.** Read at the 98.5th percentile of its draws instead of the 90th, the first forecast had 20 of 22 zones free by their week (91%), and 21 of 22 (95%) on the new seeds; but 1.1 zones a season got a date, against 3.3. Adding weeks took 17 of them, and left almost no zone with a date.
+- **The mid-season forecast's miss did not repeat:** 27 of 37 zones were free by their P90 week on seeds 0 to 19 (73%), and 33 of 38 on the new seeds (87%), with no correction.
+
+The gain from a second visit is a best case. In the simulated field each visit is a fresh draw, so what the first misses the second usually finds; in the field, the people who did not know the first time may still not know.
+
 ## Test A: stricter rules for cancelling land
 **The failure.** Every area with mines that the main policy released by decision (1.40 a season) was cancelled after visits that found nothing. In the simulated field, a visit to mined land finds nothing 15% of the time and can then return first-hand reports of safe use, which meet the pilot's criteria for cancelling.
 
@@ -44,4 +55,4 @@ With the main environment (`requirements.txt`), from the repository's root:
 python experiments/two_fixes.py
 ```
 
-It runs the seasons that are not saved yet in `runs/experiments/`, in worker processes (`N_JOBS`, as for the replay), and writes the tables there. It calls no language model and needs no key. As in the replay, a saved season is used again only if the code, the rules, the models, the data and the libraries' versions are the same; a stopped run resumes. `python experiments/summarise.py` makes the tables again from the saved seasons, and `python experiments/test_two_fixes.py` runs the tests.
+It runs the seasons that are not saved yet in `runs/experiments/`, in worker processes (`N_JOBS`, as for the replay; 2 keeps the planner clear of its two-minute limit, which 8 at once can hit), and writes the tables there. It calls no language model and needs no key. As in the replay, a saved season is used again only if the code, the rules, the models, the data and the libraries' versions are the same; a stopped run resumes. `python experiments/summarise.py` makes the tables again from the saved seasons, and `python experiments/test_two_fixes.py` runs the tests.

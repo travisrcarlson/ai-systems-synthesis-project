@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import summarise as sm                                       # noqa: E402
 import two_fixes as tf                                       # noqa: E402
 from twin import evaluate, factors, rules                    # noqa: E402
 from twin.config import Criteria                             # noqa: E402
@@ -132,6 +133,101 @@ class RecordTest(unittest.TestCase):
             finally:
                 tf.run_case = original
         self.assertEqual(ran, [("main policy", 2)])
+
+
+def zone(p90, free, later_draws=0):
+    """A zone whose draws are complete by week `p90` in 90% of 200, by `p90 + later_draws` in the rest."""
+    draws = [[p90, 180], [p90 + later_draws, 20]] if later_draws else [[p90, 200]]
+    return {"zone": "Z", "draws": draws, "free": free}
+
+
+def season(name, seed, zones=(), **metrics):
+    base = {m: 0 for m in sm.MEASURES}
+    base.update({"released with mines (critical)": 0, **metrics})
+    return {"policy": name, "seed": seed, "metrics": base, "zones": {"1": list(zones), "27": []}}
+
+
+class PercentileTest(unittest.TestCase):
+    def test_no_interpolation_and_none_after_the_season(self):
+        draws = [[10, 180], [20, 19], [None, 1]]
+        self.assertEqual([tf.percentile_week(draws, p) for p in (90, 90.5, 99.5, 100)], [10, 20, 20, None])
+
+
+class CoverageTest(unittest.TestCase):
+    zones = [zone(10, 10), zone(10, 14), zone(50, None), zone(20, 25)]
+
+    def test_a_zone_never_free_counts_as_not_free(self):
+        self.assertEqual(sm.coverage(self.zones), (1, 4))
+
+    def test_a_later_week_counts_and_one_after_week_52_loses_its_date(self):
+        self.assertEqual(sm.coverage(self.zones, later=5), (3, 3))
+
+    def test_a_surer_percentile_moves_the_week(self):
+        self.assertEqual(sm.coverage([zone(10, 14, later_draws=5)]), (0, 1))
+        self.assertEqual(sm.coverage([zone(10, 14, later_draws=5)], level=100), (1, 1))
+
+    def test_the_main_policy_s_coverage_is_table_s7_s(self):
+        records = [tf.run_case("main policy", 0)]
+        self.assertEqual(sm.coverage(records[0]["zones"]["1"]),
+                         (saved_season(0)["forecasts"][0]["of those, free by their P90 week"],
+                          saved_season(0)["forecasts"][0]["zones with a P90 week"]))
+
+
+class FitTest(unittest.TestCase):
+    def test_later_is_the_smallest_shift_that_reaches_90_percent(self):
+        zones = [zone(10, 10)] * 8 + [zone(10, 13), zone(10, 17)]
+        self.assertEqual(sm.fit_later(zones), 3)
+
+    def test_later_is_zero_where_the_forecast_already_holds(self):
+        self.assertEqual(sm.fit_later([zone(10, 9)] * 9 + [zone(10, None)]), 0)
+
+    def test_surer_is_the_lowest_half_step_that_reaches_90_percent(self):
+        zones = [{"zone": "Z", "draws": [[10, 185], [12, 15]], "free": 11}] * 10
+        self.assertEqual(sm.fit_surer(zones), 93.0)          # 186 of 200 draws, the first step past week 10
+
+    def test_leave_one_out_fits_on_the_other_seasons_only(self):
+        records = [season("main policy", s, [zone(10, 10)] * 9 + [zone(10, 12)]) for s in range(3)]
+        records.append(season("main policy", 3, [zone(10, 16)] * 10))
+        rows = sm.leave_one_out(records, 1, sm.fit_later)
+        self.assertEqual([r["seed"] for r in rows], [0, 1, 2, 3])
+        self.assertEqual(rows[3]["fitted"], 0)               # the three others hold without a correction
+        self.assertEqual((rows[3]["free"], rows[3]["dated"]), (0, 10))
+        self.assertGreater(rows[0]["fitted"], 0)
+
+
+class StatisticsTest(unittest.TestCase):
+    def test_the_sign_test_leaves_out_ties(self):
+        self.assertAlmostEqual(sm.sign_test(0, 7), 2 / 2 ** 7)
+        self.assertEqual(sm.sign_test(0, 0), 1.0)
+
+    def test_the_exact_interval_is_table_s7_s(self):
+        self.assertEqual([round(100 * x) for x in sm.exact_interval(47, 66)], [59, 82])
+
+    def test_the_paired_table_compares_seed_by_seed(self):
+        name = "released with mines (critical)"
+        records = [season("main policy", s, **{name: v}) for s, v in enumerate((2, 1, 1, 0))]
+        records += [season("three sources", s, **{name: v}) for s, v in enumerate((1, 1, 0, 0))]
+        row = sm.paired_table(records, "main policy").set_index("measure").loc[name]
+        self.assertEqual((row["difference"], row["higher"], row["same"], row["lower"]), (-0.5, 0, 2, 2))
+        self.assertAlmostEqual(row["p"], 0.5)
+
+
+class ChoiceTest(unittest.TestCase):
+    def pick(self, results):
+        name, free = "released with mines (critical)", "zones declared free"
+        return sm.choose([season(s, seed, **{name: r[seed], free: z}) for s, (r, z) in results.items()
+                          for seed in range(10)])
+
+    def test_the_fewest_releases_with_mines(self):
+        self.assertEqual(self.pick({"main policy": ([1] * 10, 12), "three sources": ([0] * 5 + [1] * 5, 11),
+                                    "all three": ([0] * 10, 5)}), "all three")
+
+    def test_within_a_tenth_the_one_with_more_zones_free(self):
+        self.assertEqual(self.pick({"main policy": ([1] * 10, 12), "second visit": ([0] * 9 + [1], 11),
+                                    "all three": ([0] * 10, 5)}), "second visit")
+
+    def test_the_main_policy_is_not_a_choice(self):
+        self.assertEqual(self.pick({"main policy": ([0] * 10, 12), "three sources": ([1] * 10, 11)}), "three sources")
 
 
 if __name__ == "__main__":
