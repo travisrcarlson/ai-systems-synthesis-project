@@ -4,7 +4,8 @@ The risks of using this system in a land release programme, by the four function
 Framework (National Institute of Standards and Technology [NIST], 2023): **Govern**, the roles, policies and
 accountability that run through the others; **Map**, the context in which risks arise; **Measure**, testing and
 tracking them; and **Manage**, acting on what is mapped and measured. Each risk has the evidence from this
-repository's full run, the control in the twin, what remains, and the role that would own it in a programme. The
+repository's full run, the control in the twin, what remains, and the role that would own it in a programme. Two
+rows also have the test of a fix, run after it (`experiments/`; the paper's supplement, S8). The
 evidence comes from simulated seasons (P5's lesson): a programme would measure again on its own records. The sections
 cited are the notebook's.
 
@@ -30,11 +31,11 @@ cited are the notebook's.
 
 | ID | Risk | Evidence from the full run | Control in the twin | What remains | Owner |
 |---|---|---|---|---|---|
-| Me1 | An area with mines released by decision | 1.4 a season under the main policy (0 to 4), all by cancellation after visits that found nothing and looked like safe use; none in the agent's season (11.1) | The national criteria (two first-hand sources with five years of safe use each); the rule check; the rate measured in the replay | No reviewer can see what a visit did not; the criteria are the programme's | National authority |
+| Me1 | An area with mines released by decision | 1.4 a season under the main policy (0 to 4), all by cancellation after visits that found nothing and looked like safe use; none in the agent's season (11.1). Stricter rules, tested later: 0.45 a season with a second visit before cancelling, and 0.15 with a third source and ten years of safe use as well, for 2.0 and 4.5 fewer zones declared free (S8) | The national criteria (two first-hand sources with five years of safe use each); the rule check; the rate measured in the replay | No reviewer can see what a visit did not; no tested rule reached zero, and in the field a second visit may meet people who still do not know; the criteria are the programme's | National authority |
 | Me2 | An area with mines released with its zone | 1.15 a season (0 to 5); 3.1 mine areas a season in surveyed zones never flagged (9.5) | A zone declared free only once its flagged areas are resolved; new contamination reopens the zone (noticed the same week and cleared in 20 of 20 seasons) | The zone survey misses about one area with mines in seven (Travis's setting) | National authority |
 | Me3 | The agent's reading errors pass the rule check | SLU-0447, and ABE-0324's second visit; the 2 reviews that differ from the coded rules (11.2; `docs/model_cards/03_dossier_reviewer.md`) | The evidence register on the sign-off sheet; the expert review of a sample | From 14 judged reviews, the error rate is not known | Quality-control reviewer |
 | Me4 | Chances far off in some municipalities | Sonsón 4.49 times as many mine areas as expected, Chigorodó 0.12 times; 27 zones "insufficient evidence" (6.1) | The gate on ranking and calibration; learning in the season; the flag | The planner does not use the flag, and the twin cannot learn where no team goes (11.4) | Information management officer |
-| Me5 | The forecast too sure of how soon zones finish | 71% of zones free by their P90 week with the first plan's forecast, 73% with week 27's, against about 90% (9.4) | Forecasts made at set weeks (each month in the agent's season), with ranges, not points | A P90 week reads as safer than it is | Departmental office |
+| Me5 | The forecast too sure of how soon zones finish | 71% of zones free by their P90 week with the first plan's forecast, 73% with week 27's, against about 90% (9.4). On 20 new seeds, 69% and 87%. Read at the 98.5th percentile of its draws, the first forecast held for 91% of dated zones, and 95% on the new seeds, but dated a third as many (S8) | Forecasts made at set weeks (each month in the agent's season), with ranges, not points | The twin still shows the P90 week as made, which reads as safer than it is; a corrected one leaves most zones with no date | Departmental office |
 | Me6 | Wrong team reports get through | 42 of 80 reports with inflated days accepted; 4 false alarms in 514 reports (7.2, 10) | Coded holds for impossible, duplicate and wrong-task reports; the isolation forest's queries | Inflated days within what a week allows pass | Operations officer |
 
 ## Manage
