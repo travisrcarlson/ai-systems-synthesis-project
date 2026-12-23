@@ -5,7 +5,7 @@ The paper's evaluation names a fix for each failure it found. This folder tests 
 The settings, the measures and the rules for calling a fix an improvement were fixed before any result, and are kept below as they were written. The commit that adds them comes before the one that adds the results.
 
 ## What came out
-140 seasons, none with a plan stopped by the solver's time limit; the main policy's 20 on seeds 0 to 19 are identical to those saved in `runs/replay/`. The supplement's section S8 has the tables.
+140 seasons, none with a plan stopped by the solver's time limit; the main policy's 20 on seeds 0 to 19 are identical to those saved in `runs/replay/`. All 140 were run twice on 23 December 2026, in Claude's workspace and then on my computer, with the same results; the saved ones are from my computer. The supplement's section S8 has the tables.
 
 - **Every stricter rule released fewer areas with mines, and declared fewer zones free.** The main policy released 1.40 a season and declared 12.6 zones free. Three sources gave 0.80 and 10.3; ten years, 0.90 and 11.0; a second visit, 0.45 and 10.6; all three together, 0.15 and 8.1. Mine areas cleared did not change. By the rule below, all but ten years (*p* = .07) count as improvements.
 - **The strictest held on the new seeds:** 0.15 a season against 1.60, with 8.6 zones free against 13.1. No setting reached the design's target of none.
