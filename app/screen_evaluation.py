@@ -68,9 +68,20 @@ def _load_two_fixes_tables(root_str: str) -> tuple[pd.DataFrame, pd.DataFrame, p
     return settings_df, paired_df, forecast_df
 
 
+def _format_p(p: float) -> str:
+    """Format a p-value in paper style: 'p < .001' below .001, otherwise two decimals with no leading zero."""
+    val = float(p)
+    if val < 0.001:
+        return "p < .001"
+    s = f"{val:.2f}"
+    if s.startswith("0."):
+        s = s[1:]
+    return f"p = {s}"
+
+
 def _plot_two_fixes_summary(settings_df: pd.DataFrame, forecast_df: pd.DataFrame) -> plt.Figure:
-    """Two-panel chart summarizing Test A (cancellation rules) and Test B (forecast calibration)."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.4, 4.8), facecolor="#ffffff")
+    """Stacked two-panel chart summarizing Test A (cancellation rules) and Test B (forecast calibration)."""
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9.6, 8.8), facecolor="#ffffff")
     for ax in (ax1, ax2):
         ax.set_facecolor("#ffffff")
         ax.spines["top"].set_visible(False)
@@ -97,29 +108,40 @@ def _plot_two_fixes_summary(settings_df: pd.DataFrame, forecast_df: pd.DataFrame
                 for s in crit_df["setting"].astype(str)
             ]
             ax1.barh(y, means, color=colours, height=0.58, alpha=0.88)
-            ax1.errorbar(means, y, xerr=xerr, fmt="none", ecolor="#1e293b", elinewidth=1.2, capsize=3.5)
+            ax1.errorbar(means, y, xerr=xerr, fmt="none", ecolor="#1e293b", elinewidth=1.4, capsize=4.0)
             max_x = float(max(highs.max(), means.max(), 1.0))
             for yi, (_, row), m_val, h_val in zip(y, crit_df.iterrows(), means, highs):
                 z_val = zones_lookup.get((str(row["seeds"]), str(row["setting"])), float("nan"))
-                z_txt = f" · {z_val:.1f} zones free" if not np.isnan(z_val) else ""
-                ax1.text(max(m_val, h_val) + 0.06, yi, f"{m_val:.2f}{z_txt}", va="center", fontsize=7.6, color="#181816")
+                z_txt = f" · {z_val:.2f} zones free" if not np.isnan(z_val) else ""
+                ax1.text(max(m_val, h_val) + 0.06, yi, f"{m_val:.2f}{z_txt}", va="center", fontsize=8.8, color="#181816")
             ax1.set_yticks(y)
-            ax1.set_yticklabels(labels, fontsize=8.1)
-            ax1.set_xlim(0, max_x + 0.95)
-            ax1.set_xlabel("Mean areas released with mines per season (95% CI, clipped at 0)", fontsize=8.2)
-            ax1.set_title("Test A: Stricter Cancellation Rules (20 seasons/row)", fontsize=9.6, fontweight="bold")
+            ax1.set_yticklabels(labels, fontsize=9.2)
+            ax1.tick_params(axis="x", labelsize=9.0)
+            ax1.set_xlim(0, max_x + 1.05)
+            ax1.set_xlabel("Mean areas released with mines per season (95% CI, clipped at 0)", fontsize=9.2)
+            ax1.set_title("Test A: Stricter Cancellation Rules (20 seasons per row)", fontsize=10.8, fontweight="bold", pad=10)
             ax1.grid(axis="x", linestyle=":", alpha=0.45)
 
-    # Panel 2: Test B — forecast calibration share (%) vs 90% target
+    # Panel 2: Test B — forecast calibration share (%) with exact 95% intervals vs 90% target
     if not forecast_df.empty and {"seeds", "forecast week", "correction", "share"}.issubset(forecast_df.columns):
-        groups = [("0 to 19", 1, "0–19\nWk 1"), ("20 to 39", 1, "20–39\nWk 1"),
-                  ("0 to 19", 27, "0–19\nWk 27"), ("20 to 39", 27, "20–39\nWk 27")]
-        corrs = [("none", "#64748b", "None (P90)"), ("later", "#d97706", "Later (+weeks)"), ("surer", "#0d6e52", "Surer (pct)")]
+        groups = [
+            ("0 to 19", 1, "Seeds 0–19\nWeek 1"),
+            ("20 to 39", 1, "Seeds 20–39\nWeek 1"),
+            ("0 to 19", 27, "Seeds 0–19\nWeek 27"),
+            ("20 to 39", 27, "Seeds 20–39\nWeek 27"),
+        ]
+        corrs = [
+            ("none", "#64748b", "As made"),
+            ("later", "#d97706", "Weeks added"),
+            ("surer", "#0d6e52", "Surer percentile"),
+        ]
         x = np.arange(len(groups))
-        w = 0.25
-        ax2.axhline(90.0, color="#dc2626", linestyle="--", linewidth=1.2, label="90% target")
+        w = 0.26
+        ax2.axhline(90.0, color="#dc2626", linestyle="--", linewidth=1.4, label="90% target", zorder=2)
         for idx_c, (c_key, c_col, c_lbl) in enumerate(corrs):
             vals = []
+            err_lo = []
+            err_hi = []
             annots = []
             for s_key, wk, _ in groups:
                 sub = forecast_df[
@@ -129,33 +151,66 @@ def _plot_two_fixes_summary(settings_df: pd.DataFrame, forecast_df: pd.DataFrame
                 ]
                 if sub.empty:
                     vals.append(0.0)
+                    err_lo.append(0.0)
+                    err_hi.append(0.0)
                     annots.append("")
                 else:
                     r0 = sub.iloc[0]
-                    vals.append(100.0 * float(r0["share"]))
-                    annots.append(f"{int(r0['free'])}/{int(r0['dated'])}")
-            bars = ax2.bar(x + (idx_c - 1) * w, vals, width=w, color=c_col, alpha=0.88, label=c_lbl)
+                    share_pct = 100.0 * float(r0["share"])
+                    low_pct = 100.0 * float(r0["low"]) if "low" in r0 and pd.notna(r0["low"]) else share_pct
+                    high_pct = 100.0 * float(r0["high"]) if "high" in r0 and pd.notna(r0["high"]) else share_pct
+                    vals.append(share_pct)
+                    err_lo.append(max(0.0, share_pct - low_pct))
+                    err_hi.append(max(0.0, high_pct - share_pct))
+                    annots.append(f"{int(r0['free'])} of {int(r0['dated'])}")
+            xs = x + (idx_c - 1) * w
+            bars = ax2.bar(xs, vals, width=w, color=c_col, alpha=0.88, label=c_lbl, zorder=3)
+            ax2.errorbar(
+                xs,
+                vals,
+                yerr=np.vstack([err_lo, err_hi]),
+                fmt="none",
+                ecolor="#1e293b",
+                elinewidth=1.3,
+                capsize=3.5,
+                zorder=4,
+            )
             for b, txt in zip(bars, annots):
                 if txt:
                     ax2.text(
                         b.get_x() + b.get_width() / 2.0,
-                        b.get_height() + 1.4,
+                        28.0,
                         txt,
                         ha="center",
-                        va="bottom",
-                        fontsize=6.6,
+                        va="center",
+                        fontsize=8.0,
+                        fontweight="bold",
                         color="#181816",
                         rotation=90,
+                        bbox={"boxstyle": "round,pad=0.18", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.90},
+                        zorder=5,
                     )
         ax2.set_xticks(x)
-        ax2.set_xticklabels([g[2] for g in groups], fontsize=8.1)
-        ax2.set_ylim(0, 122)
-        ax2.set_ylabel("Zones free by forecast week (%)", fontsize=8.2)
-        ax2.set_title("Test B: Forecast Interval Calibration (labels = free/dated)", fontsize=9.6, fontweight="bold")
-        ax2.legend(loc="lower right", frameon=True, facecolor="#ffffff", edgecolor="#e2e8f0", fontsize=7.6)
+        ax2.set_xticklabels([g[2] for g in groups], fontsize=9.2)
+        ax2.tick_params(axis="y", labelsize=9.0)
+        ax2.set_ylim(0, 109)
+        ax2.set_ylabel("Zones free by their forecast week (%)", fontsize=9.2)
+        ax2.set_title(
+            "Test B: Forecast Interval Calibration with Exact 95% Intervals",
+            fontsize=10.8,
+            fontweight="bold",
+            pad=30,
+        )
+        ax2.legend(
+            loc="lower center",
+            bbox_to_anchor=(0.5, 1.01),
+            ncol=4,
+            frameon=False,
+            fontsize=9.0,
+        )
         ax2.grid(axis="y", linestyle=":", alpha=0.45)
 
-    fig.tight_layout()
+    fig.tight_layout(h_pad=3.2)
     return fig
 
 
@@ -789,10 +844,10 @@ def render_evaluation(root: Path) -> None:
         unsafe_allow_html=True,
     )
     st.caption(
-        "This screen evaluates the policies, the completion forecasts, the critical failures, the injected scenarios "
-        "and the dossier reviewer against the simulation's truth (RELand's labels, plus any contamination a scenario "
-        "injects) and the saved replay records (`runs/replay/`). No one in a real programme has this truth, and the "
-        "programme screens do not show it."
+        "This screen evaluates the policies, the completion forecasts, the critical failures, the injected scenarios, "
+        "the two fixes tested (`runs/experiments/`), and the dossier reviewer against the simulation's truth (RELand's "
+        "labels, plus any contamination a scenario injects) and the saved replay records (`runs/replay/`). No one in a "
+        "real programme has this truth, and the programme screens do not show it."
     )
 
     bundle = get_twin_bundle(root)
@@ -1115,9 +1170,10 @@ def render_evaluation(root: Path) -> None:
             st.info("No saved tables found in `runs/experiments/`.")
         else:
             st.caption(
-                "Pre-registered 140-season replay test saved in `runs/experiments/` (20 seasons per setting on seeds "
-                "0 to 19, plus confirmation of `main policy` and `all three` on 20 new seeds 20 to 39). "
-                "Test A tests stricter cancellation rules; Test B tests two leave-one-season-out forecast corrections."
+                "The settings, the measures and the rules for calling a fix an improvement were written down before "
+                "any result. 140 saved replay seasons in `runs/experiments/` (20 seasons per setting on seeds 0 to 19, "
+                "plus confirmation of `main policy` and `all three` on 20 new seeds 20 to 39). Test A tests stricter "
+                "cancellation rules; Test B tests two leave-one-season-out forecast corrections."
             )
 
             def _val(df: pd.DataFrame, col: str, **conds) -> float | None:
@@ -1144,6 +1200,9 @@ def render_evaluation(root: Path) -> None:
             d39 = _val(paired_df, "difference", seeds="20 to 39", setting="all three", measure=crit_m)
             p39 = _val(paired_df, "p", seeds="20 to 39", setting="all three", measure=crit_m)
 
+            p_ten_yr = _val(paired_df, "p", seeds="0 to 19", setting="ten years", measure=crit_m)
+            p_ten_yr_txt = _format_p(p_ten_yr) if p_ten_yr is not None else "p = —"
+
             za19 = _val(settings_df, "mean", seeds="0 to 19", setting="all three", measure=zones_m)
             za39 = _val(settings_df, "mean", seeds="20 to 39", setting="all three", measure=zones_m)
             dz19 = _val(paired_df, "difference", seeds="0 to 19", setting="all three", measure=zones_m)
@@ -1151,21 +1210,39 @@ def render_evaluation(root: Path) -> None:
 
             f19_s = _val(forecast_df, "share", seeds="0 to 19", **{"forecast week": 1}, correction="surer")
             f39_s = _val(forecast_df, "share", seeds="20 to 39", **{"forecast week": 1}, correction="surer")
+            f19_free = _val(forecast_df, "free", seeds="0 to 19", **{"forecast week": 1}, correction="surer")
+            f19_dated = _val(forecast_df, "dated", seeds="0 to 19", **{"forecast week": 1}, correction="surer")
+            f39_free = _val(forecast_df, "free", seeds="20 to 39", **{"forecast week": 1}, correction="surer")
+            f39_dated = _val(forecast_df, "dated", seeds="20 to 39", **{"forecast week": 1}, correction="surer")
             d19_s = _val(forecast_df, "dated a season", seeds="0 to 19", **{"forecast week": 1}, correction="surer")
-            d39_s = _val(forecast_df, "dated a season", seeds="20 to 39", **{"forecast week": 1}, correction="surer")
+            d19_none = _val(forecast_df, "dated a season", seeds="0 to 19", **{"forecast week": 1}, correction="none")
+            later_19_dated = _val(forecast_df, "dated", seeds="0 to 19", **{"forecast week": 1}, correction="later")
+            later_39_dated = _val(forecast_df, "dated", seeds="20 to 39", **{"forecast week": 1}, correction="later")
+            l19_txt = str(int(later_19_dated)) if later_19_dated is not None else "—"
+            l39_txt = str(int(later_39_dated)) if later_39_dated is not None else "—"
+
+            st.markdown(
+                f"""
+**What came out (supplement S8)**
+- Every stricter rule released fewer areas with mines, and declared fewer zones free. Three of the four count as improvements by the rule set in advance; ten years of safe use does not ({p_ten_yr_txt}).
+- No rule reached the design's target of none, and under every rule about one mine area a season that nobody had flagged was still released with its zone.
+- The gain from a second visit is a best case: in the simulated field each visit is a fresh draw; in the field, the people who did not know the first time may still not know.
+- The surer percentile corrects the forecast by giving fewer dates, nearly all of them to two zones (ECV-Z16 and ECV-Z19). Adding weeks leaves almost no zone with a date: {l19_txt} in 20 seasons, and {l39_txt} on the new seeds.
+"""
+            )
 
             tk1, tk2 = st.columns(2)
             tk1.metric(
-                "All Three vs. Main Policy (Seeds 0–19)",
+                "Areas Released with Mines by Decision, `all three` (Seeds 0–19)",
                 f"{a19:.2f} / season" if a19 is not None else "—",
-                (f"{d19:+.2f} vs {m19:.2f} main (sign test p={p19:.4f})" if None not in (d19, m19, p19) else "—"),
+                (f"{d19:+.2f} vs {m19:.2f} main (sign test {_format_p(p19)})" if None not in (d19, m19, p19) else "—"),
                 delta_color="off",
                 delta_arrow="off",
             )
             tk2.metric(
-                "All Three vs. Main Policy (New Seeds 20–39)",
+                "Areas Released with Mines by Decision, `all three` (New Seeds 20–39)",
                 f"{a39:.2f} / season" if a39 is not None else "—",
-                (f"{d39:+.2f} vs {m39:.2f} main (sign test p={p39:.4f})" if None not in (d39, m39, p39) else "—"),
+                (f"{d39:+.2f} vs {m39:.2f} main (sign test {_format_p(p39)})" if None not in (d39, m39, p39) else "—"),
                 delta_color="off",
                 delta_arrow="off",
             )
@@ -1178,9 +1255,18 @@ def render_evaluation(root: Path) -> None:
                 delta_arrow="off",
             )
             tk4.metric(
-                "Week-1 Surer (98.5th Pct) Calibration",
-                f"{100.0 * f19_s:.1f}% (0–19)" if f19_s is not None else "—",
-                (f"{100.0 * f39_s:.1f}% (20–39) · {d19_s:.1f} / {d39_s:.1f} zones/season" if None not in (f39_s, d19_s, d39_s) else "—"),
+                "Zones Free by Their Week, First Forecast at the 98.5th Percentile",
+                (
+                    f"{int(f19_free)} of {int(f19_dated)} ({100.0 * f19_s:.0f}%)"
+                    if None not in (f19_free, f19_dated, f19_s)
+                    else "—"
+                ),
+                (
+                    f"new seeds {int(f39_free)} of {int(f39_dated)} ({100.0 * f39_s:.0f}%) · "
+                    f"{d19_s:.1f} zones a season get a date, vs {d19_none:.1f} as made"
+                    if None not in (f39_free, f39_dated, f39_s, d19_s, d19_none)
+                    else "—"
+                ),
                 delta_color="off",
                 delta_arrow="off",
             )
@@ -1572,8 +1658,9 @@ def render_evaluation(root: Path) -> None:
                         f"- **Verdict (for reports, Claude's reading of the answer):** `{erow['verdict']}`"
                     )
                     if str(erow["kind"]).startswith("review"):
+                        visit_disp = int(float(erow["visit"])) if str(erow["visit"]).strip() != "" else ""
                         st.markdown(
-                            f"- **Area & Municipality:** `{erow['area_id']}` ({erow['municipality']}) · **Visit:** `{erow['visit']}`\n"
+                            f"- **Area & Municipality:** `{erow['area_id']}` ({erow['municipality']}) · **Visit:** `{visit_disp}`\n"
                             f"- **Hidden Ground Truth (`mined`):** `{erow['mined']}` · **Database Accident Recorded (`recorded`):** `{erow['recorded']}`\n"
                             f"- **Agent Outcome vs. Coded Reference:** Agent `{erow['outcome']}` vs. Reference `{erow['reference']}`\n"
                             f"- **Agent Register vs. Field Ground-Truth Key:** `{erow['register vs key']}`"

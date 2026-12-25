@@ -29,6 +29,7 @@ import interactive_map
 import literature_library
 import loaders
 import ordnance_library
+import screen_evaluation
 import screen_log
 
 
@@ -62,6 +63,9 @@ def main() -> None:
     me1_text = redacted_register.loc[redacted_register["ID"] == "Me1", "What remains"].item()
     assert "no tested rule reached zero" not in me1_text, me1_text
     assert "a result of the two-fixes test: not shown on this screen" in me1_text, me1_text
+
+    assert screen_evaluation._format_p(0.00003) == "p < .001"
+    assert screen_evaluation._format_p(0.0654) == "p = .07"
 
     fig_t = literature_library.plot_literature_traceability_diagram()
     plt.close(fig_t)
@@ -218,7 +222,7 @@ def main() -> None:
         print("SCREEN_3_ROLE_LEDGER_OK")
         gc.collect()
 
-        # Screen 4: Dossier Sign-Off Reviews — iterate through all 3 segmented views
+        # Screen 4: Dossier Sign-Off Reviews — iterate through all 3 segmented views, then jump to Screen 3
         at.sidebar.radio[0].set_value("4. Dossier Sign-Off Reviews").run()
         assert not at.exception, f"Screen 4 exception: {at.exception}"
         rev_seg = at.segmented_control(key="reviews_main_sec")
@@ -226,6 +230,14 @@ def main() -> None:
         for opt in list(rev_seg.options):
             at.segmented_control(key="reviews_main_sec").set_value(opt).run()
             assert not at.exception, f"Screen 4 segment {opt!r} exception: {at.exception}"
+        at.segmented_control(key="reviews_main_sec").set_value("📄 Read Sign-Off Sheet").run()
+        assert not at.exception
+        log_jump_btns = [b for b in at.button if "Story in Operational Log" in b.label]
+        assert log_jump_btns, "Expected Open Zone Story in Operational Log button on Screen 4"
+        log_jump_btns[0].click().run()
+        assert not at.exception, f"Screen 4 -> Screen 3 jump exception: {at.exception}"
+        assert at.session_state["app_nav_screen"] == "3. Operational Log"
+        assert at.session_state["log_main_sec"] == "📖 Story of One Operational Zone"
         print("SCREEN_4_ALL_3_SEGMENTS_OK")
         gc.collect()
 

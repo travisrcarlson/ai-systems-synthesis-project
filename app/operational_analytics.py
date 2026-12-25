@@ -373,6 +373,7 @@ def render_safety_rule_audit_studio(root: Path) -> None:
     # Filterable Audit Register across all 96 reviews
     fc1, fc2, fc3 = st.columns([1.6, 1.4, 1.5])
     with fc1:
+        st.session_state.setdefault("audit_studio_rule_filter", "ALL")
         rule_filter = st.selectbox(
             "Filter reviews by rule or safeguard:",
             options=[
@@ -400,16 +401,16 @@ def render_safety_rule_audit_studio(root: Path) -> None:
             key="audit_studio_rule_filter",
         )
     with fc2:
+        st.session_state.setdefault("audit_studio_muni_filter", [])
         muni_filter = st.multiselect(
             "Filter by municipality:",
             options=sorted(audit_df["municipality"].unique().tolist()),
-            default=[],
             key="audit_studio_muni_filter",
         )
     with fc3:
+        st.session_state.setdefault("audit_studio_kw", "")
         kw_filter = st.text_input(
             "Search Area ID, rule detail, or flag text:",
-            value="",
             placeholder="e.g. ECV-0050, R1, E1, woodcutter…",
             key="audit_studio_kw",
         ).strip()

@@ -36,6 +36,7 @@ st.set_page_config(
 
 def main() -> None:
     loaders.apply_editorial_style()
+    loaders.keep_choices()
 
     ok, missing = loaders.check_prerequisites(ROOT)
     if not ok:

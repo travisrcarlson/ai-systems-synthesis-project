@@ -95,10 +95,46 @@ def nav_to_operations_week(week: int) -> None:
     st.session_state["ops_week_slider"] = int(min(max(int(week), 1), 52))
 
 
+# Widget keys whose values are written back at the start of every run so Streamlit keeps them across view switches
+KEPT_CHOICES = (
+    # Screen 3: Operational Log
+    "log_main_sec",
+    "log_story_zone_select",
+    "log_role_filter_roles",
+    "log_role_filter_kinds",
+    "log_role_filter_rc",
+    "log_full_week_range",
+    "log_full_entry_sel",
+    "log_full_kind_sel",
+    "log_full_subject_query",
+    # Screen 4: Dossier Sign-Off Reviews & Safeguards Audit
+    "reviews_main_sec",
+    "reviews_filter_outcomes",
+    "reviews_filter_confs",
+    "reviews_filter_munis",
+    "reviews_sheet_select_idx",
+    "audit_studio_rule_filter",
+    "audit_studio_muni_filter",
+    "audit_studio_kw",
+    # Screen 6: Public Summary
+    "public_main_sec",
+    "public_card_muni_select",
+)
+
+
+def keep_choices() -> None:
+    """Write back widget keys for Screens 3, 4 and 6 so Streamlit keeps choices when a view hides a widget."""
+    for key in KEPT_CHOICES:
+        if key in st.session_state:
+            st.session_state[key] = st.session_state[key]
+
+
 def nav_to_dossier_review(week: int, area_id: str, visit: int = 1) -> None:
     """Switch the sidebar view to Dossier Sign-Off Reviews with `(week, area_id, visit)` selected."""
     st.session_state["app_nav_screen"] = SCREEN_REVIEWS
     st.session_state["reviews_main_sec"] = "📄 Read Sign-Off Sheet"
+    for fkey in ("reviews_filter_outcomes", "reviews_filter_confs", "reviews_filter_munis"):
+        st.session_state.pop(fkey, None)
     st.session_state["reviews_target_area_visit"] = (int(week), str(area_id), int(visit))
 
 

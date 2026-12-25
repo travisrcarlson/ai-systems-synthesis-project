@@ -1287,7 +1287,7 @@ DOC_CATALOGUE = [
     ),
 ]
 # Listed by path only: they include results of the full run's evaluation (the season replay against the hidden truth,
-# the injected scenarios or the expert review), which stay on the Evaluation screen.
+# the injected scenarios, the two-fixes test or the expert review), which stay on the Evaluation screen.
 DOCS_NOT_SHOWN = [
     "docs/model_cards/01_risk_model.md",
     "docs/model_cards/02_report_checker.md",
@@ -1313,9 +1313,9 @@ def render_verbatim_docs_reader(root: Path) -> None:
     st.markdown(
         "**Listed, not shown on this screen:** "
         + ", ".join(f"`{p}`" for p in DOCS_NOT_SHOWN)
-        + ". They include results of the full run's evaluation (the season replay, the injected scenarios or the "
-        "expert review), so they are not shown on this screen; tab 2 shows the risk register's table without its "
-        "evidence column."
+        + ". They include results of the full run's evaluation (the season replay, the injected scenarios, the "
+        "two-fixes test or the expert review), so they are not shown on this screen; tab 2 shows the risk register's "
+        "table without its evidence column."
     )
 
     col_sel, col_search = st.columns([1.6, 1.0])
@@ -1982,8 +1982,8 @@ def render_literature_library_studio(root: Path, key_prefix: str = "lit_studio")
         st.caption(
             f"The register's table as written, without its column \"{REGISTER_EVIDENCE_COLUMN}\" and without "
             f"{len(REGISTER_RESULT_PASSAGES)} passages of its other columns, each marked where it is left out: they "
-            "include results of the full run's evaluation (the season replay, the injected scenarios or the expert "
-            "review), which are not shown on this screen."
+            "include results of the full run's evaluation (the season replay, the injected scenarios, the two-fixes "
+            "test or the expert review), which are not shown on this screen."
         )
         if register_df.empty:
             st.warning(f"`{RISK_REGISTER_FILE}` was not found on disk.")

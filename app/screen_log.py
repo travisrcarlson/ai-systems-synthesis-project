@@ -67,7 +67,8 @@ def _plot_roles_and_writeback_ledger(log_df: pd.DataFrame) -> plt.Figure:
         cols = []
         for _, r in grp.iterrows():
             role_full = str(r["decided_by"])
-            role_head = role_full.split("(")[0].strip().capitalize()
+            role_head = role_full.split("(")[0].strip()
+            role_head = (role_head[0].upper() + role_head[1:]) if role_head else role_head
             labels.append(f"{role_head} · {r['kind']}")
             cols.append(ROLE_COLOURS.get(role_full, "#64748b"))
         vals = grp["count"].to_numpy(dtype=int)
@@ -193,27 +194,29 @@ def _render_role_and_writeback_ledger(log_df: pd.DataFrame, reviews_df: pd.DataF
     f1, f2, f3 = st.columns(3)
     with f1:
         role_opts = list(ROLES.values())
+        st.session_state.setdefault("log_role_filter_roles", role_opts)
         sel_roles = st.multiselect(
             "Role (`decided_by`):",
             options=role_opts,
-            default=role_opts,
             format_func=lambda r: ROLE_SHORT_NAMES.get(r, r),
             key="log_role_filter_roles",
         )
     with f2:
         kind_opts = sorted(decisions_df["kind"].unique().tolist())
+        st.session_state.setdefault("log_role_filter_kinds", kind_opts)
         sel_kinds = st.multiselect(
             "Decision category (`kind`):",
             options=kind_opts,
-            default=kind_opts,
             key="log_role_filter_kinds",
         )
     with f3:
         rc_opts = ["All decisions", "Only decisions with a rule check (`pass` or `fail`)", "Only decisions citing an overlay tool"]
+        st.session_state.setdefault("log_role_filter_rc", rc_opts[0])
+        if st.session_state["log_role_filter_rc"] not in rc_opts:
+            st.session_state["log_role_filter_rc"] = rc_opts[0]
         sel_rc_mode = st.selectbox(
             "Rule check / overlay filter:",
             options=rc_opts,
-            index=0,
             key="log_role_filter_rc",
         )
 
@@ -299,11 +302,13 @@ def render_log(root: Path) -> None:
         "👥 Decisions by Role & Tool (`ROLES`)",
         "🔎 Search & Filter the Full Log",
     ]
+    st.session_state.setdefault("log_main_sec", log_sections[0])
+    if st.session_state["log_main_sec"] not in log_sections:
+        st.session_state["log_main_sec"] = log_sections[0]
     log_sec = (
         st.segmented_control(
             "Operational log section",
             options=log_sections,
-            default=log_sections[0],
             required=True,
             width="stretch",
             label_visibility="collapsed",
@@ -473,15 +478,35 @@ def render_log(root: Path) -> None:
         st.subheader("Filter the operational log")
         c1, c2, c3, c4 = st.columns(4)
         with c1:
-            week_range = st.slider("Week range", min_value=1, max_value=52, value=(1, 52))
+            st.session_state.setdefault("log_full_week_range", (1, 52))
+            week_range = st.slider(
+                "Week range",
+                min_value=1,
+                max_value=52,
+                key="log_full_week_range",
+            )
         with c2:
             entry_options = sorted(log_df["entry"].unique().tolist())
-            entry_sel = st.multiselect("Record type", options=entry_options, default=entry_options)
+            st.session_state.setdefault("log_full_entry_sel", entry_options)
+            entry_sel = st.multiselect(
+                "Record type",
+                options=entry_options,
+                key="log_full_entry_sel",
+            )
         with c3:
             kind_options = sorted(log_df["kind"].unique().tolist())
-            kind_sel = st.multiselect("Category", options=kind_options, default=kind_options)
+            st.session_state.setdefault("log_full_kind_sel", kind_options)
+            kind_sel = st.multiselect(
+                "Category",
+                options=kind_options,
+                key="log_full_kind_sel",
+            )
         with c4:
-            subject_query = st.text_input("Search subject (e.g. ECV-Z16, ECV-0060, S1)", value="").strip()
+            st.session_state.setdefault("log_full_subject_query", "")
+            subject_query = st.text_input(
+                "Search subject (e.g. ECV-Z16, ECV-0060, S1)",
+                key="log_full_subject_query",
+            ).strip()
 
         filtered = log_df[
             (log_df["week"] >= week_range[0]) & (log_df["week"] <= week_range[1])

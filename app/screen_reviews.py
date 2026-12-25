@@ -62,18 +62,29 @@ def render_dossier_reviews(root: Path) -> None:
     f1, f2, f3 = st.columns(3)
     with f1:
         outcomes = sorted(reviews_df["outcome"].unique().tolist())
+        st.session_state.setdefault("reviews_filter_outcomes", outcomes)
         out_sel = st.multiselect(
             "Filter by recommendation",
             options=outcomes,
-            default=outcomes,
             format_func=lambda k: HUMAN_OUTCOME.get(str(k), str(k)),
+            key="reviews_filter_outcomes",
         )
     with f2:
         confs = sorted(reviews_df["confidence"].unique().tolist())
-        conf_sel = st.multiselect("Filter by confidence", options=confs, default=confs)
+        st.session_state.setdefault("reviews_filter_confs", confs)
+        conf_sel = st.multiselect(
+            "Filter by confidence",
+            options=confs,
+            key="reviews_filter_confs",
+        )
     with f3:
         munis = sorted(reviews_df["municipality"].unique().tolist())
-        muni_sel = st.multiselect("Filter by municipality (leave empty for all)", options=munis, default=[])
+        st.session_state.setdefault("reviews_filter_munis", [])
+        muni_sel = st.multiselect(
+            "Filter by municipality (leave empty for all)",
+            options=munis,
+            key="reviews_filter_munis",
+        )
 
     filtered = reviews_df.copy()
     if out_sel:
@@ -88,11 +99,13 @@ def render_dossier_reviews(root: Path) -> None:
         "🛡️ Rule Check (R1–R6) & the Agent's Safeguards",
         "📋 All Dossier Reviews Table",
     ]
+    st.session_state.setdefault("reviews_main_sec", reviews_sections[0])
+    if st.session_state["reviews_main_sec"] not in reviews_sections:
+        st.session_state["reviews_main_sec"] = reviews_sections[0]
     reviews_sec = (
         st.segmented_control(
             "Dossier reviews section",
             options=reviews_sections,
-            default=reviews_sections[0],
             required=True,
             width="stretch",
             label_visibility="collapsed",

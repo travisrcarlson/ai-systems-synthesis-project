@@ -119,11 +119,13 @@ def render_public_summary(root: Path) -> None:
         "📄 Public Municipal Fact-Sheet Cards",
         "📋 Municipal Summary & Pilot Totals Table",
     ]
+    st.session_state.setdefault("public_main_sec", public_sections[0])
+    if st.session_state["public_main_sec"] not in public_sections:
+        st.session_state["public_main_sec"] = public_sections[0]
     public_sec = (
         st.segmented_control(
             "Public summary section",
             options=public_sections,
-            default=public_sections[0],
             required=True,
             width="stretch",
             label_visibility="collapsed",
@@ -146,7 +148,14 @@ def render_public_summary(root: Path) -> None:
         )
         all_label = f"All {len(public_df)} Pilot Municipalities"
         muni_options = [all_label] + list(public_df.index)
-        chosen_muni = st.selectbox("Select municipality fact sheet:", options=muni_options, index=0)
+        st.session_state.setdefault("public_card_muni_select", muni_options[0])
+        if st.session_state["public_card_muni_select"] not in muni_options:
+            st.session_state["public_card_muni_select"] = muni_options[0]
+        chosen_muni = st.selectbox(
+            "Select municipality fact sheet:",
+            options=muni_options,
+            key="public_card_muni_select",
+        )
         munis_to_show = list(public_df.index) if chosen_muni == all_label else [chosen_muni]
 
         for m_name in munis_to_show:
