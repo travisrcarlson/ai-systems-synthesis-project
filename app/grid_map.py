@@ -9,7 +9,7 @@ import pandas as pd
 import streamlit as st
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
-from matplotlib.patches import FancyBboxPatch, Patch, Rectangle
+from matplotlib.patches import FancyBboxPatch, Patch
 
 from twin import config
 from loaders import (

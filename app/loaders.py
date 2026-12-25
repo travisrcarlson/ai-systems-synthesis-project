@@ -84,6 +84,7 @@ def nav_to_pipeline(area_id: str | None = None, week: int = 52, stage: int = 4) 
 def nav_to_log_zone(zone_id: str) -> None:
     """Switch the sidebar view to the Operational Log with `zone_id` selected in the zone story reader."""
     st.session_state["app_nav_screen"] = SCREEN_LOG
+    st.session_state["log_main_sec"] = "📖 Story of One Operational Zone"
     if zone_id:
         st.session_state["log_story_zone_select"] = str(zone_id)
 
@@ -97,6 +98,7 @@ def nav_to_operations_week(week: int) -> None:
 def nav_to_dossier_review(week: int, area_id: str, visit: int = 1) -> None:
     """Switch the sidebar view to Dossier Sign-Off Reviews with `(week, area_id, visit)` selected."""
     st.session_state["app_nav_screen"] = SCREEN_REVIEWS
+    st.session_state["reviews_main_sec"] = "📄 Read Sign-Off Sheet"
     st.session_state["reviews_target_area_visit"] = (int(week), str(area_id), int(visit))
 
 

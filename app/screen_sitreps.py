@@ -4,7 +4,6 @@ Includes a visual sentence-by-sentence `sitrep.figure_check` highlighter and a 5
 drafts' length and the figure check.
 """
 import html
-import json
 import re
 from pathlib import Path
 

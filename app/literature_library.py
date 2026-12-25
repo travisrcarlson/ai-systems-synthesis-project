@@ -908,6 +908,8 @@ REGISTER_SHOWN_COLUMNS = ["ID", "Risk", "Control in the twin", "What remains", "
 REGISTER_RESULT_PASSAGES = {
     ("Me2", "Control in the twin"): (" (noticed the same week and cleared in 20 of 20 seasons)",
                                      "a result of the injected scenarios"),
+    ("Me1", "What remains"): ("; no tested rule reached zero",
+                              "a result of the two-fixes test"),
     ("Me5", "What remains"): ("The twin still shows the P90 week as made, which reads as safer than it is; a corrected one "
                               "leaves most zones with no date, and gives its dates nearly all to two zones",
                               "a result of the season replay"),
@@ -1292,7 +1294,9 @@ DOCS_NOT_SHOWN = [
     "docs/model_cards/03_dossier_reviewer.md",
     "docs/model_cards/04_situation_report.md",
     "docs/risk_register.md",
+    "experiments/README.md",
     "module_summary.pdf",
+    "module_summary_supplement.pdf",
     "README.md",
 ]
 

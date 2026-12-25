@@ -22,12 +22,12 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 from matplotlib.collections import LineCollection
-from matplotlib.colors import LinearSegmentedColormap, ListedColormap, TwoSlopeNorm
+from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 from matplotlib.patches import Patch
 
 from twin import config
 import grid_map
-from grid_map import area_status_at_week, zone_state_at_week
+from grid_map import area_status_at_week
 from loaders import HUMAN_OUTCOME
 
 SURFACE = "#faf9f5"

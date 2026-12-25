@@ -37,7 +37,7 @@ def render(root: Path) -> None:
 ### What this application is and is not
 - **What it is:** A small, local, **read-only** viewer for the simulated season of land release across 15 municipalities of Antioquia, Colombia. It lets a reader inspect the season the way the people in the programme would: the weekly operations picture, the land release pipeline, the first plan and its completion forecast, the single operational log, the {n_reviews} dossier reviews with their sign-off sheets, the {n_sitreps} weekly situation reports, the public municipal summary, a library of the project's sources and documents, and, on a screen of its own, the evaluation against the simulation's hidden truth.
 - **What it is not:** This is a viewer of a **simulated** season and is **not for operational or field use** in mine action. In this project, land is released only on evidence that survey or clearance gathers, as IMAS 07.11 sets out, and a person signs off every decision. A model's chance or recommendation is not evidence, and no area is released on it.
-- **Relationship to the graded work:** The repository's notebook (`integrated_system.ipynb`) and reflective synthesis paper (`module_summary.pdf`) are the graded work and are complete on their own. This application in `app/` is a disclosed extra built on top of the frozen `twin/` package and the saved outputs in `runs/` and `models/`.
+- **Relationship to the graded work:** The repository's notebook (`integrated_system.ipynb`) and reflective synthesis paper (`module_summary.pdf`, plus its supplement `module_summary_supplement.pdf` and the two-fixes test in `experiments/`) are the graded work and are complete on their own. This application in `app/` is a disclosed extra built on top of the frozen `twin/` package and the saved outputs in `runs/` and `models/`.
 """
     )
 
@@ -50,7 +50,7 @@ def render(root: Path) -> None:
 3. **No coordinates, ever.** The application never reads `data/` itself: it uses the twin's own loaders, which set the coordinates aside on loading. It shows no maps with axes, scale or geographic coordinates.
 4. **Victims only as counts by municipality.** Victims appear only as counts by municipality (some panels split them by year, condition or outcome), never by person or place, and are never used as weights inside the integer programme.
 5. **Restricted layers stay inside the twin.** Operational zones, hazardous areas, field teams, community consultation and the access and security feed appear only on screens headed *"Inside the twin (restricted)"*. The **Public summary** screen shows only `twin.municipal_summary()`, naming no zone, area or team.
-6. **The simulation's hidden truth is read only by the Evaluation screen.** The simulation's truth comes from RELand's labels (cells that intersect a confirmed hazardous area or a cleared area where landmines were found), plus any contamination a scenario injects. The truth itself, the multi-seed replay records, the measures against the truth and the expert review sheet are read only by the **Evaluation** screen, under *"The simulation's hidden truth, for evaluation only"*; the other screens get the rebuilt season without them.
+6. **The simulation's hidden truth is read only by the Evaluation screen.** The simulation's truth comes from RELand's labels (cells that intersect a confirmed hazardous area or a cleared area where landmines were found), plus any contamination a scenario injects. The truth itself, the multi-seed replay records (`runs/replay/`), the two-fixes test records (`runs/experiments/`), the measures against the truth and the expert review sheet are read only by the **Evaluation** screen, under *"The simulation's hidden truth, for evaluation only"*; the other screens get the rebuilt season without them.
 7. **Business level.** No technical data on munitions and no newly generated descriptions of explosive items: the application shows the saved texts and records as they were written. The contamination categories are the national demining register's own (MAP, MUSE and AEI), with no device models, mechanisms or calibres.
 8. **Local and private.** The application runs on `localhost` offline, with browser usage statistics disabled and no outside scripts, fonts or network requests.
 """
@@ -163,8 +163,8 @@ def render(root: Path) -> None:
         check_row("The hidden truth read only by the Evaluation screen", other_screens,
                   "all but this one, the Evaluation screen and `loaders.py`, which rebuilds the season and holds "
                   "its truth for the Evaluation screen",
-                  ("runs/replay", "\"replay\"", "expert_review.csv", "result.mined", "result.base_mined",
-                   "get_evaluation_objects")),
+                  ("runs/replay", "\"replay\"", "runs/experiments", "\"experiments\"",
+                   "expert_review.csv", "result.mined", "result.base_mined", "get_evaluation_objects")),
         {"Rule": "Usage statistics off, localhost only",
          "What the scan searches": "`app/.streamlit/config.toml`, for `gatherUsageStats = false` and "
                                    "`address = \"localhost\"`",

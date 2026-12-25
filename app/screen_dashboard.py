@@ -26,7 +26,6 @@ import interactive_map
 import ordnance_library
 from loaders import (
     REVIEW_OUTCOMES,
-    HUMAN_OUTCOME,
     get_twin_bundle,
     load_gate_table,
     load_run_info,

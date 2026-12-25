@@ -114,21 +114,31 @@ def render_public_summary(root: Path) -> None:
     c3.metric("Areas Released", f"{int(public_df['areas released'].sum())} ({int(public_df['areas cleared'].sum())} cleared)")
     c4.metric("Recorded Victims (All Years)", f"{int(public_df['recorded victims (all years)'].sum()):,}")
 
-    tab_board, tab_cards, tab_table = st.tabs(
-        [
-            "🗺️ Municipal Overview Board",
-            "📄 Public Municipal Fact-Sheet Cards",
-            "📋 Municipal Summary & Pilot Totals Table",
-        ]
+    public_sections = [
+        "🗺️ Municipal Overview Board",
+        "📄 Public Municipal Fact-Sheet Cards",
+        "📋 Municipal Summary & Pilot Totals Table",
+    ]
+    public_sec = (
+        st.segmented_control(
+            "Public summary section",
+            options=public_sections,
+            default=public_sections[0],
+            required=True,
+            width="stretch",
+            label_visibility="collapsed",
+            key="public_main_sec",
+        )
+        or public_sections[0]
     )
 
-    with tab_board:
+    if public_sec == public_sections[0]:
         st.subheader("Municipal Overview Board")
         fig_tiles = grid_map.plot_public_municipality_tiles(public_df)
         st.pyplot(fig_tiles)
         plt.close(fig_tiles)
 
-    with tab_cards:
+    elif public_sec == public_sections[1]:
         st.subheader("Public Municipal Fact-Sheet Cards (Open Layers Only)")
         st.caption(
             f"Select a municipality (or view all {len(public_df)}) to read its row of `twin.municipal_summary()`. "
@@ -142,7 +152,7 @@ def render_public_summary(root: Path) -> None:
         for m_name in munis_to_show:
             _render_municipality_public_card(str(m_name), public_df.loc[m_name])
 
-    with tab_table:
+    else:
         st.subheader("Municipal Summary Table (`twin.municipal_summary()`)")
         st.dataframe(public_df, width="stretch")
 

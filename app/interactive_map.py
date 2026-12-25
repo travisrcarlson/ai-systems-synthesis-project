@@ -17,7 +17,6 @@ import streamlit as st
 from pathlib import Path
 from twin import config
 from loaders import load_area_ordnance_findings
-import ordnance_library
 from grid_map import (
     REGIONAL_CANVAS_H,
     REGIONAL_CANVAS_W,

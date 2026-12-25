@@ -51,10 +51,17 @@ def main() -> None:
 
     # The library screen leaves out the risk register's passages that report results, found by their exact words, so each
     # must stand in docs/risk_register.md as the code has it
+    assert "module_summary_supplement.pdf" in literature_library.DOCS_NOT_SHOWN
+    assert "experiments/README.md" in literature_library.DOCS_NOT_SHOWN
+    assert ("Me1", "What remains") in literature_library.REGISTER_RESULT_PASSAGES
     _, register = literature_library.read_risk_register(ROOT)
     for (risk_id, column), (passage, _) in literature_library.REGISTER_RESULT_PASSAGES.items():
         text = register.loc[register["ID"] == risk_id, column].item()
         assert passage in text, f"{risk_id}, {column}: {passage!r} is not in the register"
+    redacted_register = literature_library.build_risk_register_table(ROOT)
+    me1_text = redacted_register.loc[redacted_register["ID"] == "Me1", "What remains"].item()
+    assert "no tested rule reached zero" not in me1_text, me1_text
+    assert "a result of the two-fixes test: not shown on this screen" in me1_text, me1_text
 
     fig_t = literature_library.plot_literature_traceability_diagram()
     plt.close(fig_t)
@@ -191,35 +198,57 @@ def main() -> None:
         print("SCREEN_2_SEGMENTS_OK")
         gc.collect()
 
-        # Screen 3: Operational Log, the ledger of decisions by role. In runs/season_log.csv, 108 of the 299 decisions
-        # cite a tool (96 the dossier reviewer; 12 the risk prioritisation and the season planner); the other 191
-        # cite none, saved as "[]".
+        # Screen 3: Operational Log — segmented views + ledger of decisions by role. In runs/season_log.csv,
+        # 108 of the 299 decisions cite a tool (96 the dossier reviewer; 12 the risk prioritisation and the season
+        # planner); the other 191 cite none, saved as "[]".
         at.sidebar.radio[0].set_value("3. Operational Log").run()
         assert not at.exception, f"Screen 3 exception: {at.exception}"
+        log_seg = at.segmented_control(key="log_main_sec")
+        assert len(log_seg.options) == 3
+        log_seg.set_value("👥 Decisions by Role & Tool (`ROLES`)").run()
+        assert not at.exception, f"Screen 3 role ledger exception: {at.exception}"
         overlay_metric = next(m for m in at.metric if m.label == "Decisions Citing an Overlay Tool")
         assert overlay_metric.value == "108", f"decisions citing a tool: {overlay_metric.value}"
         at.selectbox(key="log_role_filter_rc").set_value("Only decisions citing an overlay tool").run()
         assert not at.exception, f"Screen 3 filter exception: {at.exception}"
         shown = [c.value for c in at.caption if c.value.startswith("Showing **") and "of **299**" in c.value]
         assert shown and shown[0].startswith("Showing **108** of **299**"), shown
+        at.segmented_control(key="log_main_sec").set_value("🔎 Search & Filter the Full Log").run()
+        assert not at.exception, f"Screen 3 full log exception: {at.exception}"
         print("SCREEN_3_ROLE_LEDGER_OK")
         gc.collect()
 
-        # Screen 6: Public Summary
+        # Screen 4: Dossier Sign-Off Reviews — iterate through all 3 segmented views
+        at.sidebar.radio[0].set_value("4. Dossier Sign-Off Reviews").run()
+        assert not at.exception, f"Screen 4 exception: {at.exception}"
+        rev_seg = at.segmented_control(key="reviews_main_sec")
+        assert len(rev_seg.options) == 3
+        for opt in list(rev_seg.options):
+            at.segmented_control(key="reviews_main_sec").set_value(opt).run()
+            assert not at.exception, f"Screen 4 segment {opt!r} exception: {at.exception}"
+        print("SCREEN_4_ALL_3_SEGMENTS_OK")
+        gc.collect()
+
+        # Screen 6: Public Summary — iterate through all 3 segmented views
         at.sidebar.radio[0].set_value("6. Public Summary").run()
         assert not at.exception, f"Screen 6 exception: {at.exception}"
+        pub_seg = at.segmented_control(key="public_main_sec")
+        assert len(pub_seg.options) == 3
+        for opt in list(pub_seg.options):
+            at.segmented_control(key="public_main_sec").set_value(opt).run()
+            assert not at.exception, f"Screen 6 segment {opt!r} exception: {at.exception}"
         print("SCREEN_6_OK")
 
-        # Screen 7: Evaluation (Hidden Truth) — iterate through all 5 segmented sections
+        # Screen 7: Evaluation (Hidden Truth) — iterate through all 6 segmented sections
         at.sidebar.radio[0].set_value("7. Evaluation (Hidden Truth)").run()
         assert not at.exception, f"Screen 7 exception: {at.exception}"
         assert "eval_main_sec" in at.session_state
         eval_seg = at.segmented_control(key="eval_main_sec")
-        assert len(eval_seg.options) == 5
+        assert len(eval_seg.options) == 6
         for opt in list(eval_seg.options):
             at.segmented_control(key="eval_main_sec").set_value(opt).run()
             assert not at.exception, f"Screen 7 segment {opt!r} exception: {at.exception}"
-        print("SCREEN_7_ALL_5_SEGMENTS_OK")
+        print("SCREEN_7_ALL_6_SEGMENTS_OK")
 
         warnings_text = warn_buf.getvalue().strip()
         assert "widget with key" not in warnings_text.lower(), f"Session state warning found:\n{warnings_text}"

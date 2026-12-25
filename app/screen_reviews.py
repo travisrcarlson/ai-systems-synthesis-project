@@ -1,7 +1,6 @@
 """Screen 4: Dossier Sign-Off Reviews (Inside the twin, restricted)."""
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 import grounding_panels
@@ -37,9 +36,10 @@ def render_dossier_reviews(root: Path) -> None:
     efforts_used = sorted(e for e in reviews_df["reasoning_effort"].unique().tolist() if e)
     effort_str = f" ({', '.join(efforts_used)} reasoning)" if efforts_used else ""
 
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2 = st.columns(2)
     c1.metric("Dossier Reviews Completed", int(len(reviews_df)))
     c2.metric("Reviewer Model", f"{model_str}{effort_str}")
+    c3, c4 = st.columns(2)
     c3.metric("Insufficient Evidence (Fallbacks)", int(reviews_df["fallback"].sum()))
     c4.metric("Vetoed by the Rule Check", int(reviews_df["vetoed at sign-off"].sum()))
 
@@ -83,15 +83,25 @@ def render_dossier_reviews(root: Path) -> None:
     if muni_sel:
         filtered = filtered[filtered["municipality"].isin(muni_sel)]
 
-    tab_sheet, tab_audit, tab_table = st.tabs(
-        [
-            "📄 Read Sign-Off Sheet",
-            "🛡️ Rule Check (R1–R6) & the Agent's Safeguards",
-            f"📋 All Dossier Reviews ({len(filtered)} of {len(reviews_df)})",
-        ]
+    reviews_sections = [
+        "📄 Read Sign-Off Sheet",
+        "🛡️ Rule Check (R1–R6) & the Agent's Safeguards",
+        "📋 All Dossier Reviews Table",
+    ]
+    reviews_sec = (
+        st.segmented_control(
+            "Dossier reviews section",
+            options=reviews_sections,
+            default=reviews_sections[0],
+            required=True,
+            width="stretch",
+            label_visibility="collapsed",
+            key="reviews_main_sec",
+        )
+        or reviews_sections[0]
     )
 
-    with tab_sheet:
+    if reviews_sec == reviews_sections[0]:
         options_df = filtered if not filtered.empty else reviews_df
         option_indices = options_df.index.tolist()
 
@@ -215,10 +225,10 @@ def render_dossier_reviews(root: Path) -> None:
                     st.info(f"**Sentence(s) removed by the handling-advice filter:** {' | '.join(str(x) for x in hb)}")
                 grounding_panels.render_imas_and_rule_check_inspector(rec)
 
-    with tab_audit:
+    elif reviews_sec == reviews_sections[1]:
         operational_analytics.render_safety_rule_audit_studio(root)
 
-    with tab_table:
+    else:
         display_cols = [
             "week",
             "area_id",

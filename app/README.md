@@ -9,7 +9,8 @@ the people in the programme would.
 - **It is** a viewer of a **simulated** season, built on the frozen `twin/` package and the saved outputs in `runs/`
   and `models/`.
 - **It is not** for field or operational use. The repository's notebook (`integrated_system.ipynb`) and reflective
-  synthesis paper (`module_summary.pdf`) are the graded work and are complete on their own; this application is a
+  synthesis paper (`module_summary.pdf`, plus its supplement `module_summary_supplement.pdf` and the two-fixes test
+  in `experiments/`) are the graded work and are complete on their own; this application is a
   disclosed extra.
 
 ## Screens
@@ -31,16 +32,18 @@ Screens marked *restricted* carry the heading "Inside the twin (restricted)".
 - **2. Plan & Completion Forecast** (*restricted*): segmented views for the visual planning dashboard, the week-1
   integer programme beside the rule of thumb, monthly plan evolution, the risk overlay's monthly learning, the
   completion forecast (P10, P50, P90; it assumes its plan holds), and the regional planning map.
-- **3. Operational Log** (*restricted*): the one log of the season, the story of any zone, and a ledger of decisions
-  by the four roles (`twin.season.ROLES`) and the tools they cited; in the saved run, a stated sign-off policy stands
-  in for each role.
-- **4. Dossier Sign-Off Reviews** (*restricted*): the dossier reviews, each sign-off sheet headed "Recommendation
-  only: a person decides", and the rule check's results.
+- **3. Operational Log** (*restricted*): segmented views for the story of any zone, a ledger of decisions
+  by the four roles (`twin.season.ROLES`) and the tools they cited (in the saved run, a stated sign-off policy stands
+  in for each role), and a searchable full log table.
+- **4. Dossier Sign-Off Reviews** (*restricted*): segmented views for the dossier reviews and sign-off sheets (headed
+  "Recommendation only: a person decides"), the rule check's results (R1–R6) and safeguards, and the full reviews table.
 - **5. Weekly Situation Reports** (*restricted*): each week's draft, the facts it was given and the figure check.
-- **6. Public Summary**: `twin.municipal_summary()` only; no zone, area or team named; victims as municipal counts.
+- **6. Public Summary**: segmented views for `twin.municipal_summary()` only (overview board, municipal fact-sheet
+  cards, and summary table); no zone, area or team named; victims as municipal counts.
 - **7. Evaluation (Hidden Truth)**: segmented views for the 20-seed replay, forecast coverage, critical failures,
-  injected scenarios, the agent against the coded rules, seed-0 field truth, the domain-expert audit, and the
-  notebook's figures and documentation, under "The simulation's hidden truth, for evaluation only".
+  injected scenarios, the 140-season two-fixes test (`runs/experiments/` and supplement S8), the agent against the
+  coded rules, seed-0 field truth, the domain-expert audit, and the notebook's figures (including
+  `architecture_paper.png`) and documentation, under "The simulation's hidden truth, for evaluation only".
 - **8. About & Data Rules**: what the application is, the data rules, how it was made, the run it shows, and a scan
   of its own code.
 
@@ -80,8 +83,8 @@ rendering across navigation views) from the repository's root:
    and the access feed appear only on screens headed "Inside the twin (restricted)". Tables exported from restricted
    screens are named `RESTRICTED_…`.
 6. **The hidden truth stays on the Evaluation screen**: the simulation's truth labels, the `mined` and `reference`
-   columns of `runs/season_reviews.csv`, `result.mined`, `result.base_mined`, `result.metrics`, `runs/replay/` and
-   `runs/expert_review.csv`.
+   columns of `runs/season_reviews.csv`, `result.mined`, `result.base_mined`, `result.metrics`, `runs/replay/`,
+   `runs/experiments/` and `runs/expert_review.csv`.
 7. **Business level.** No technical data on munitions and no new text about explosive items; saved texts are shown as
    they are. The contamination categories are the national demining register's own (MAP, MUSE, AEI), with no device
    models, mechanisms or calibres.

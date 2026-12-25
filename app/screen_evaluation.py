@@ -54,6 +54,112 @@ def _load_replay_records(root_str: str) -> tuple[list[dict], list[dict]]:
 
 
 @st.cache_data
+def _load_two_fixes_tables(root_str: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Load the saved 'Two fixes, tested' CSV summaries from runs/experiments/."""
+    exp_dir = Path(root_str) / "runs" / "experiments"
+    if not exp_dir.is_dir():
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+    settings_p = exp_dir / "settings.csv"
+    paired_p = exp_dir / "paired.csv"
+    forecast_p = exp_dir / "forecast.csv"
+    settings_df = pd.read_csv(settings_p) if settings_p.exists() else pd.DataFrame()
+    paired_df = pd.read_csv(paired_p) if paired_p.exists() else pd.DataFrame()
+    forecast_df = pd.read_csv(forecast_p) if forecast_p.exists() else pd.DataFrame()
+    return settings_df, paired_df, forecast_df
+
+
+def _plot_two_fixes_summary(settings_df: pd.DataFrame, forecast_df: pd.DataFrame) -> plt.Figure:
+    """Two-panel chart summarizing Test A (cancellation rules) and Test B (forecast calibration)."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.4, 4.8), facecolor="#ffffff")
+    for ax in (ax1, ax2):
+        ax.set_facecolor("#ffffff")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+
+    # Panel 1: Test A — areas released with mines (critical) with 95% CI
+    crit_measure = "released with mines (critical)"
+    zones_measure = "zones declared free"
+    if not settings_df.empty and "measure" in settings_df.columns:
+        crit_df = settings_df[settings_df["measure"] == crit_measure].copy().reset_index(drop=True)
+        zones_lookup = {
+            (str(r["seeds"]), str(r["setting"])): float(r["mean"])
+            for _, r in settings_df[settings_df["measure"] == zones_measure].iterrows()
+        }
+        if not crit_df.empty:
+            y = np.arange(len(crit_df))[::-1]
+            labels = [f"{r['seeds']}: {r['setting']}" for _, r in crit_df.iterrows()]
+            means = crit_df["mean"].to_numpy(dtype=float)
+            lows = np.maximum(0.0, crit_df["low"].to_numpy(dtype=float))
+            highs = crit_df["high"].to_numpy(dtype=float)
+            xerr = np.vstack([np.maximum(0.0, means - lows), np.maximum(0.0, highs - means)])
+            colours = [
+                "#64748b" if s == "main policy" else ("#0d6e52" if s == "all three" else "#2563eb")
+                for s in crit_df["setting"].astype(str)
+            ]
+            ax1.barh(y, means, color=colours, height=0.58, alpha=0.88)
+            ax1.errorbar(means, y, xerr=xerr, fmt="none", ecolor="#1e293b", elinewidth=1.2, capsize=3.5)
+            max_x = float(max(highs.max(), means.max(), 1.0))
+            for yi, (_, row), m_val, h_val in zip(y, crit_df.iterrows(), means, highs):
+                z_val = zones_lookup.get((str(row["seeds"]), str(row["setting"])), float("nan"))
+                z_txt = f" · {z_val:.1f} zones free" if not np.isnan(z_val) else ""
+                ax1.text(max(m_val, h_val) + 0.06, yi, f"{m_val:.2f}{z_txt}", va="center", fontsize=7.6, color="#181816")
+            ax1.set_yticks(y)
+            ax1.set_yticklabels(labels, fontsize=8.1)
+            ax1.set_xlim(0, max_x + 0.95)
+            ax1.set_xlabel("Mean areas released with mines per season (95% CI, clipped at 0)", fontsize=8.2)
+            ax1.set_title("Test A: Stricter Cancellation Rules (20 seasons/row)", fontsize=9.6, fontweight="bold")
+            ax1.grid(axis="x", linestyle=":", alpha=0.45)
+
+    # Panel 2: Test B — forecast calibration share (%) vs 90% target
+    if not forecast_df.empty and {"seeds", "forecast week", "correction", "share"}.issubset(forecast_df.columns):
+        groups = [("0 to 19", 1, "0–19\nWk 1"), ("20 to 39", 1, "20–39\nWk 1"),
+                  ("0 to 19", 27, "0–19\nWk 27"), ("20 to 39", 27, "20–39\nWk 27")]
+        corrs = [("none", "#64748b", "None (P90)"), ("later", "#d97706", "Later (+weeks)"), ("surer", "#0d6e52", "Surer (pct)")]
+        x = np.arange(len(groups))
+        w = 0.25
+        ax2.axhline(90.0, color="#dc2626", linestyle="--", linewidth=1.2, label="90% target")
+        for idx_c, (c_key, c_col, c_lbl) in enumerate(corrs):
+            vals = []
+            annots = []
+            for s_key, wk, _ in groups:
+                sub = forecast_df[
+                    (forecast_df["seeds"].astype(str) == s_key)
+                    & (forecast_df["forecast week"].astype(int) == wk)
+                    & (forecast_df["correction"].astype(str) == c_key)
+                ]
+                if sub.empty:
+                    vals.append(0.0)
+                    annots.append("")
+                else:
+                    r0 = sub.iloc[0]
+                    vals.append(100.0 * float(r0["share"]))
+                    annots.append(f"{int(r0['free'])}/{int(r0['dated'])}")
+            bars = ax2.bar(x + (idx_c - 1) * w, vals, width=w, color=c_col, alpha=0.88, label=c_lbl)
+            for b, txt in zip(bars, annots):
+                if txt:
+                    ax2.text(
+                        b.get_x() + b.get_width() / 2.0,
+                        b.get_height() + 1.4,
+                        txt,
+                        ha="center",
+                        va="bottom",
+                        fontsize=6.6,
+                        color="#181816",
+                        rotation=90,
+                    )
+        ax2.set_xticks(x)
+        ax2.set_xticklabels([g[2] for g in groups], fontsize=8.1)
+        ax2.set_ylim(0, 122)
+        ax2.set_ylabel("Zones free by forecast week (%)", fontsize=8.2)
+        ax2.set_title("Test B: Forecast Interval Calibration (labels = free/dated)", fontsize=9.6, fontweight="bold")
+        ax2.legend(loc="lower right", frameon=True, facecolor="#ffffff", edgecolor="#e2e8f0", fontsize=7.6)
+        ax2.grid(axis="y", linestyle=":", alpha=0.45)
+
+    fig.tight_layout()
+    return fig
+
+
+@st.cache_data
 def _load_full_season_reviews(root_str: str) -> pd.DataFrame:
     """Read runs/season_reviews.csv including mined and reference columns (Evaluation screen only)."""
     path = Path(root_str) / "runs" / "season_reviews.csv"
@@ -701,6 +807,7 @@ def render_evaluation(root: Path) -> None:
     eval_sections = [
         "🔬 Policies & Forecast Coverage (§9.3–9.5)",
         "🛡️ Fault-Injection Scenarios (§10)",
+        "🧪 Two Fixes Tested (140 Seasons, S8)",
         "🤖 Agent vs. Coded Rules & Seed-0 Truth (§9.2)",
         "👨‍✈️ Domain-Expert Audit (expert_review.csv)",
         "🖼️ Notebook Figures & Governance Docs",
@@ -1000,6 +1107,115 @@ def render_evaluation(root: Path) -> None:
                         st.dataframe(text_cols.head(5), width="stretch")
 
     elif eval_sec == eval_sections[2]:
+        # 4b. Two fixes, tested (140 seasons, experiments/ & supplement S8)
+        st.subheader("4b. Two fixes, tested (140 seasons, `experiments/` & supplement S8)")
+        settings_df, paired_df, forecast_df = _load_two_fixes_tables(str(root))
+        exp_readme = root / "experiments" / "README.md"
+        if settings_df.empty and paired_df.empty and forecast_df.empty:
+            st.info("No saved tables found in `runs/experiments/`.")
+        else:
+            st.caption(
+                "Pre-registered 140-season replay test saved in `runs/experiments/` (20 seasons per setting on seeds "
+                "0 to 19, plus confirmation of `main policy` and `all three` on 20 new seeds 20 to 39). "
+                "Test A tests stricter cancellation rules; Test B tests two leave-one-season-out forecast corrections."
+            )
+
+            def _val(df: pd.DataFrame, col: str, **conds) -> float | None:
+                if df.empty or col not in df.columns:
+                    return None
+                sub = df
+                for k, v in conds.items():
+                    if k not in sub.columns:
+                        return None
+                    sub = sub[sub[k].astype(str) == str(v)]
+                if sub.empty:
+                    return None
+                return float(sub.iloc[0][col])
+
+            crit_m = "released with mines (critical)"
+            zones_m = "zones declared free"
+            m19 = _val(settings_df, "mean", seeds="0 to 19", setting="main policy", measure=crit_m)
+            a19 = _val(settings_df, "mean", seeds="0 to 19", setting="all three", measure=crit_m)
+            d19 = _val(paired_df, "difference", seeds="0 to 19", setting="all three", measure=crit_m)
+            p19 = _val(paired_df, "p", seeds="0 to 19", setting="all three", measure=crit_m)
+
+            m39 = _val(settings_df, "mean", seeds="20 to 39", setting="main policy", measure=crit_m)
+            a39 = _val(settings_df, "mean", seeds="20 to 39", setting="all three", measure=crit_m)
+            d39 = _val(paired_df, "difference", seeds="20 to 39", setting="all three", measure=crit_m)
+            p39 = _val(paired_df, "p", seeds="20 to 39", setting="all three", measure=crit_m)
+
+            za19 = _val(settings_df, "mean", seeds="0 to 19", setting="all three", measure=zones_m)
+            za39 = _val(settings_df, "mean", seeds="20 to 39", setting="all three", measure=zones_m)
+            dz19 = _val(paired_df, "difference", seeds="0 to 19", setting="all three", measure=zones_m)
+            dz39 = _val(paired_df, "difference", seeds="20 to 39", setting="all three", measure=zones_m)
+
+            f19_s = _val(forecast_df, "share", seeds="0 to 19", **{"forecast week": 1}, correction="surer")
+            f39_s = _val(forecast_df, "share", seeds="20 to 39", **{"forecast week": 1}, correction="surer")
+            d19_s = _val(forecast_df, "dated a season", seeds="0 to 19", **{"forecast week": 1}, correction="surer")
+            d39_s = _val(forecast_df, "dated a season", seeds="20 to 39", **{"forecast week": 1}, correction="surer")
+
+            tk1, tk2 = st.columns(2)
+            tk1.metric(
+                "All Three vs. Main Policy (Seeds 0–19)",
+                f"{a19:.2f} / season" if a19 is not None else "—",
+                (f"{d19:+.2f} vs {m19:.2f} main (sign test p={p19:.4f})" if None not in (d19, m19, p19) else "—"),
+                delta_color="off",
+                delta_arrow="off",
+            )
+            tk2.metric(
+                "All Three vs. Main Policy (New Seeds 20–39)",
+                f"{a39:.2f} / season" if a39 is not None else "—",
+                (f"{d39:+.2f} vs {m39:.2f} main (sign test p={p39:.4f})" if None not in (d39, m39, p39) else "—"),
+                delta_color="off",
+                delta_arrow="off",
+            )
+            tk3, tk4 = st.columns(2)
+            tk3.metric(
+                "Zones Declared Free (`all three`)",
+                f"{za19:.2f} / {za39:.2f}" if None not in (za19, za39) else "—",
+                (f"{dz19:+.2f} (0–19) · {dz39:+.2f} (20–39) vs main" if None not in (dz19, dz39) else "—"),
+                delta_color="off",
+                delta_arrow="off",
+            )
+            tk4.metric(
+                "Week-1 Surer (98.5th Pct) Calibration",
+                f"{100.0 * f19_s:.1f}% (0–19)" if f19_s is not None else "—",
+                (f"{100.0 * f39_s:.1f}% (20–39) · {d19_s:.1f} / {d39_s:.1f} zones/season" if None not in (f39_s, d19_s, d39_s) else "—"),
+                delta_color="off",
+                delta_arrow="off",
+            )
+
+            fig_tf = _plot_two_fixes_summary(settings_df, forecast_df)
+            st.pyplot(fig_tf)
+            plt.close(fig_tf)
+
+            seed_filter = st.radio(
+                "Filter saved tables by seed group",
+                options=["All", "0 to 19", "20 to 39"],
+                horizontal=True,
+                key="eval_two_fixes_seeds",
+            )
+
+            def _filter_seeds(df: pd.DataFrame) -> pd.DataFrame:
+                if df.empty or seed_filter == "All" or "seeds" not in df.columns:
+                    return df
+                return df[df["seeds"].astype(str) == seed_filter].reset_index(drop=True)
+
+            if not settings_df.empty:
+                st.markdown("**Test A — Season measures by cancellation rule (`runs/experiments/settings.csv`)**")
+                st.dataframe(_filter_seeds(settings_df), width="stretch", hide_index=True)
+            if not paired_df.empty:
+                st.markdown("**Test A — Paired differences vs. main policy (`runs/experiments/paired.csv`)**")
+                st.dataframe(_filter_seeds(paired_df), width="stretch", hide_index=True)
+            if not forecast_df.empty:
+                st.markdown("**Test B — Forecast interval corrections (`runs/experiments/forecast.csv`)**")
+                st.dataframe(_filter_seeds(forecast_df), width="stretch", hide_index=True)
+
+        if exp_readme.exists():
+            with st.expander("Read `experiments/README.md` (protocol, results & caveats as written)"):
+                st.markdown(exp_readme.read_text(encoding="utf-8"))
+
+    elif eval_sec == eval_sections[3]:
         # 5. The agent against the coded rules (notebook section 9.2)
         st.subheader("5. The agent against the coded rules (notebook section 9.2)")
         agent_model = run_info.get("model", "saved model")
@@ -1187,7 +1403,7 @@ def render_evaluation(root: Path) -> None:
                     st.markdown("**Risk rankings evaluated against each municipality's own labels (section 6.1):**")
                     st.dataframe(summary_rank.round(3), width="stretch")
 
-    elif eval_sec == eval_sections[3]:
+    elif eval_sec == eval_sections[4]:
         # 6. The expert review (runs/expert_review.csv)
         st.subheader("6. Domain-Expert Review & Case-Study Audit Studio (`runs/expert_review.csv`)")
         expert_path = root / "runs" / "expert_review.csv"
@@ -1398,7 +1614,7 @@ def render_evaluation(root: Path) -> None:
                 "Once added, this table will load and display it automatically."
             )
 
-    elif eval_sec == eval_sections[4]:
+    elif eval_sec == eval_sections[5]:
         # 7. The notebook's figures (figures/*.png)
         st.subheader("7. The notebook's figures (`figures/*.png`)")
         figures_dir = root / "figures"
@@ -1408,6 +1624,7 @@ def render_evaluation(root: Path) -> None:
         else:
             fig_captions = {
                 "architecture.png": "Architecture of the digital twin and its overlays (`figures/architecture.png`)",
+                "architecture_paper.png": "Architecture figure formatted for the synthesis paper (`figures/architecture_paper.png`)",
                 "capacity_check.png": "Humanitarian clearance in the 15 pilot municipalities by year vs simulated capacity (`figures/capacity_check.png`)",
                 "zones.png": "Operational zones and initial suspected areas on a coordinate-free cell grid (`figures/zones.png`)",
                 "season_seed0.png": "Seed 0 season week by week and team-days (`figures/season_seed0.png`)",
@@ -1440,6 +1657,9 @@ def render_evaluation(root: Path) -> None:
         doc_entries: list[tuple[str, Path]] = []
         if risk_register_path.exists():
             doc_entries.append(("Risk register (docs/risk_register.md)", risk_register_path))
+        exp_readme_path = root / "experiments" / "README.md"
+        if exp_readme_path.exists():
+            doc_entries.append(("Two-fixes test protocol & results (experiments/README.md)", exp_readme_path))
         for p in mc_files:
             doc_entries.append((f"Model card: {p.name} (docs/model_cards/{p.name})", p))
         for p in ds_files:

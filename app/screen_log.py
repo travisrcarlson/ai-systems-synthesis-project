@@ -294,15 +294,25 @@ def render_log(root: Path) -> None:
         st.error("The operational log file was not found.")
         return
 
-    tab_story, tab_roles, tab_full = st.tabs(
-        [
-            "📖 Story of One Operational Zone",
-            "👥 Decisions by Role & Tool (`ROLES`)",
-            "🔎 Search & Filter the Full Log",
-        ]
+    log_sections = [
+        "📖 Story of One Operational Zone",
+        "👥 Decisions by Role & Tool (`ROLES`)",
+        "🔎 Search & Filter the Full Log",
+    ]
+    log_sec = (
+        st.segmented_control(
+            "Operational log section",
+            options=log_sections,
+            default=log_sections[0],
+            required=True,
+            width="stretch",
+            label_visibility="collapsed",
+            key="log_main_sec",
+        )
+        or log_sections[0]
     )
 
-    with tab_story:
+    if log_sec == log_sections[0]:
         st.subheader("The story of one zone")
         st.markdown(
             "Select an operational zone to trace every entry about it — from its initial consultation or "
@@ -456,10 +466,10 @@ def render_log(root: Path) -> None:
                 hide_index=True,
             )
 
-    with tab_roles:
+    elif log_sec == log_sections[1]:
         _render_role_and_writeback_ledger(log_df, reviews_df)
 
-    with tab_full:
+    else:
         st.subheader("Filter the operational log")
         c1, c2, c3, c4 = st.columns(4)
         with c1:
