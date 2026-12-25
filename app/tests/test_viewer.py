@@ -111,6 +111,15 @@ def main() -> None:
         assert not any("Loading" in c.value for c in at.caption), [c.value for c in at.caption]
         print("GUIDED_TOUR_FROM_COLD_OK")
 
+        # Library: its references are all 13 of the notebook's section 12 and 2 of the paper's, and it says so
+        at.sidebar.radio[0].set_value(loaders.SCREEN_LIBRARY).run()
+        assert not at.exception, f"Library exception: {at.exception}"
+        refs_metric = next(m for m in at.metric if m.label == "References & Datasets")
+        from_paper = [x for x in literature_library.LITERATURE_CATALOGUE if x["ref_id"] in ("LIT-16", "LIT-17")]
+        assert (n_refs - len(from_paper), len(from_paper)) == (13, 2)
+        assert refs_metric.delta == "13 from the notebook (§12), 2 from the paper", refs_metric.delta
+        print("LIBRARY_REFERENCES_OK")
+
         # Screen 0: Command & Planning Overview (the season is loaded by now)
         at.sidebar.radio[0].set_value("Command & Planning Overview").run()
         assert not at.exception, f"Overview exception: {at.exception}"

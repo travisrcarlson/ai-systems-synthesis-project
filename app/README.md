@@ -113,4 +113,4 @@ rendering across navigation views) from the repository's root:
   December 2026, Claude reviewed Travis's latest changes with Antigravity (the two-fixes results, and one view at a
   time on Screens 3, 4 and 6) and wrote the brief from which Travis and Antigravity corrected them and added the five
   goals, the comparison by municipality and the guided tour; Claude then checked the result and corrected the tour's
-  wording.
+  wording and one label in the library.

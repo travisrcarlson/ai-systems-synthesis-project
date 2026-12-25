@@ -39,7 +39,7 @@ INK_3 = "#7c7a75"
 
 
 # =====================================================================================================================
-# 1. THE PROJECT'S REFERENCES (NOTEBOOK §12 AND `module_summary.pdf`) AND THE TWO DATASETS OF `docs/datasheets/`
+# 1. THE NOTEBOOK'S 13 REFERENCES (§12), TWO OF `module_summary.pdf`'S, AND THE TWO DATASETS OF `docs/datasheets/`
 # =====================================================================================================================
 # The notebook's reference list (cell c86) and `module_summary.pdf` are the sources for every citation below. The two
 # datasets are not in those lists; their entries follow `docs/datasheets/01_victims.md`, `02_demining.md` and
@@ -1834,7 +1834,7 @@ def render_literature_library_studio(root: Path, key_prefix: str = "lit_studio")
     cells_df, feat_list = _reland_cells(root)
 
     k1, k2, k3 = st.columns(3)
-    k1.metric("References & Datasets", f"{n_refs} References · {n_data} Datasets", "the notebook's (§12) and paper's references", delta_color="off", delta_arrow="off")
+    k1.metric("References & Datasets", f"{n_refs} References · {n_data} Datasets", "13 from the notebook (§12), 2 from the paper", delta_color="off", delta_arrow="off")
     k2.metric("Dataset Datasheets", f"{n_datasheets} Datasheets", "Gebru et al. (2021) + SHA-256", delta_color="off", delta_arrow="off")
     k3.metric("Model Cards", f"{n_model_cards} Model Cards", "Mitchell et al. (2019), each with a section on replacing it", delta_color="off", delta_arrow="off")
     k4, k5 = st.columns(2)
