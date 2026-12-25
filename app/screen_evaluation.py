@@ -1,5 +1,6 @@
 """Screen 7: Evaluation (The simulation's hidden truth, for evaluation only)."""
 import json
+import math
 from collections import Counter
 from pathlib import Path
 
@@ -8,10 +9,11 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 from matplotlib.patches import Patch
+from scipy import stats
 
 from twin import config, evaluate, prioritise, scenarios
 import grid_map
-from loaders import get_evaluation_objects, get_twin_bundle, load_run_info, restricted_header
+from loaders import get_evaluation_objects, get_twin_bundle, load_run_info, load_saved_log, restricted_header
 
 MEASURES = [
     "mine areas found",
@@ -215,6 +217,225 @@ def _plot_two_fixes_summary(settings_df: pd.DataFrame, forecast_df: pd.DataFrame
 
 
 @st.cache_data
+def build_five_goals_table(
+    policy_records: list[dict],
+    scenario_records: list[dict],
+    full_reviews: pd.DataFrame,
+    log_df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Compute the Five Goals summary table (paper, Table 1) from saved replay and season files."""
+    pol_runs = evaluate.frame(policy_records) if policy_records else pd.DataFrame()
+    scen_runs = evaluate.frame(scenario_records) if scenario_records else pd.DataFrame()
+    if pol_runs.empty:
+        return pd.DataFrame(columns=["Goal", "Measure, a season", "Result", "Holds?"])
+
+    pol_20 = pol_runs[pol_runs["seed"].astype(int).between(0, 19)]
+    main = pol_20[pol_20["policy"] == "main policy"].set_index("seed").sort_index()
+    rot = pol_20[pol_20["policy"] == "rule-of-thumb plan"].set_index("seed").sort_index()
+
+    def _mean_t_ci(s: pd.Series) -> tuple[float, float, float]:
+        arr = s.to_numpy(dtype=float)
+        n = len(arr)
+        m = float(arr.mean())
+        half = float(stats.t.ppf(0.975, n - 1) * arr.std(ddof=1) / math.sqrt(n)) if n > 1 else 0.0
+        return m, m - half, m + half
+
+    def _sign_test_p(a: pd.Series, b: pd.Series) -> float:
+        common = a.index.intersection(b.index)
+        d = (a.loc[common] - b.loc[common]).to_numpy(dtype=float)
+        pos = int((d > 0).sum())
+        neg = int((d < 0).sum())
+        n_nz = pos + neg
+        return float(stats.binomtest(min(pos, neg), n_nz, 0.5).pvalue) if n_nz > 0 else 1.0
+
+    z_m, z_lo, z_hi = _mean_t_ci(main["zones declared free"])
+    z_rot = float(rot["zones declared free"].mean()) if not rot.empty else float("nan")
+    z_p = _sign_test_p(main["zones declared free"], rot["zones declared free"])
+
+    c_m, c_lo, c_hi = _mean_t_ci(main["mine areas cleared"])
+    c_rot = float(rot["mine areas cleared"].mean()) if not rot.empty else float("nan")
+    c_p = _sign_test_p(main["mine areas cleared"], rot["mine areas cleared"])
+
+    r_m, r_lo, r_hi = _mean_t_ci(main["released with mines (critical)"])
+    u_m, u_lo, u_hi = _mean_t_ci(main["mine areas not flagged, in zones declared free (critical)"])
+
+    # Operations: count inflated-day reports queried (or held) in "stale or corrupted feed"
+    q_infl, t_infl = 0, 0
+    if not scen_runs.empty and "scenario" in scen_runs.columns and "scenario: caught" in scen_runs.columns:
+        s_feed = scen_runs[scen_runs["scenario"] == "stale or corrupted feed"]
+        for entry in s_feed["scenario: caught"].dropna():
+            for part in str(entry).split(","):
+                p_txt = part.strip()
+                if p_txt.startswith("days inflated:"):
+                    t_infl += 1
+                    if p_txt.endswith("query") or p_txt.endswith("hold"):
+                        q_infl += 1
+
+    # Forecasting: week-1 P90 calibration over main policy seeds 0..19 with exact binomial 95% CI
+    main_recs_20 = [
+        r for r in policy_records if r.get("policy") == "main policy" and 0 <= int(r.get("seed", -1)) <= 19
+    ]
+    cov_w1 = evaluate.coverage_table(main_recs_20, week=1) if main_recs_20 else pd.DataFrame()
+    if not cov_w1.empty:
+        free_n = int(cov_w1["free by P90"].sum())
+        dated_n = int(cov_w1["zones with a P90 week"].sum())
+        fc_pct = 100.0 * free_n / dated_n if dated_n > 0 else 0.0
+        ci = stats.binomtest(free_n, dated_n).proportion_ci(0.95, method="exact") if dated_n > 0 else None
+        fc_txt = (
+            f"{free_n} of {dated_n}, {fc_pct:.0f}% ({100.0 * ci.low:.0f}–{100.0 * ci.high:.0f}%); target about 90%"
+            if ci is not None
+            else "—"
+        )
+    else:
+        fc_txt = "—"
+
+    # Accountability: vetoes and overrides in the saved season
+    n_vetoes = int(full_reviews["vetoed at sign-off"].sum()) if (not full_reviews.empty and "vetoed at sign-off" in full_reviews.columns) else 0
+    n_overrides = 0
+    if not log_df.empty and {"entry", "reason"}.issubset(log_df.columns):
+        decs = log_df[log_df["entry"] == "decision"]
+        n_overrides = int(decs["reason"].fillna("").astype(str).str.contains("override", case=False).sum())
+    acct_txt = "None; sign-offs simulated" if (n_vetoes == 0 and n_overrides == 0) else f"{n_vetoes} vetoes, {n_overrides} overrides; sign-offs simulated"
+
+    z_rot_txt = f"{z_rot:.0f}" if abs(z_rot) < 0.05 else f"{z_rot:.1f}"
+    rows = [
+        {
+            "Goal": "Planning",
+            "Measure, a season": "Zones declared free",
+            "Result": f"{z_m:.1f} ({z_lo:.1f}–{z_hi:.1f}); rule of thumb {z_rot_txt}; {_format_p(z_p)}",
+            "Holds?": "In part",
+        },
+        {
+            "Goal": "",
+            "Measure, a season": "Mine areas cleared",
+            "Result": f"{c_m:.1f} ({c_lo:.1f}–{c_hi:.1f}); rule of thumb {c_rot:.1f}; {_format_p(c_p)}",
+            "Holds?": "",
+        },
+        {
+            "Goal": "Safety",
+            "Measure, a season": "Released with mines, by decision",
+            "Result": f"{r_m:.2f} ({r_lo:.2f}–{r_hi:.2f})",
+            "Holds?": "No",
+        },
+        {
+            "Goal": "",
+            "Measure, a season": "Unflagged mine areas released with their zones",
+            "Result": f"{u_m:.2f} ({u_lo:.2f}–{u_hi:.2f})",
+            "Holds?": "",
+        },
+        {
+            "Goal": "Operations",
+            "Measure, a season": "Scenarios answered as designed",
+            "Result": f"4 of 5; {q_infl} of {t_infl} inflated reports queried",
+            "Holds?": "In part",
+        },
+        {
+            "Goal": "Forecasting",
+            "Measure, a season": "Zones free by their P90 week",
+            "Result": fc_txt,
+            "Holds?": "In part",
+        },
+        {
+            "Goal": "Accountability",
+            "Measure, a season": "Vetoes and overrides",
+            "Result": acct_txt,
+            "Holds?": "Mechanics only",
+        },
+    ]
+    return pd.DataFrame(rows)
+
+
+def build_expected_vs_actual_table(bundle: dict, result) -> pd.DataFrame:
+    """Compare week-1 expected mine areas, RELand actual mine areas, and zones surveyed by municipality."""
+    areas_meta = bundle["areas_meta"]
+    zones_meta = bundle["zones_meta"]
+    public_df = bundle.get("public")
+    zone_state_df = bundle.get("zone_state_df", pd.DataFrame())
+    chances_w1, _ = grid_map.chance_in_force(bundle, 1)
+    base_mined = result.base_mined
+
+    rows = []
+    for code, name in config.NAME_OF.items():
+        m_areas = areas_meta.index[areas_meta["municipality_code"] == code]
+        expected = float(chances_w1.reindex(m_areas).sum())
+        actual = int(base_mined.reindex(m_areas).astype(bool).sum())
+        if public_df is not None and not public_df.empty and name in public_df.index:
+            surveyed = int(public_df.loc[name, "zones surveyed"])
+            total_zones = int(public_df.loc[name, "zones"])
+        else:
+            m_zones = zones_meta.index[zones_meta["municipality_code"] == code]
+            total_zones = len(m_zones)
+            if not zone_state_df.empty and "surveyed_week" in zone_state_df.columns:
+                surveyed = int((zone_state_df.reindex(m_zones)["surveyed_week"].fillna(0) > 0).sum())
+            else:
+                surveyed = 0
+        ratio = (actual / expected) if expected > 0 else 0.0
+        rows.append(
+            {
+                "Municipality": name,
+                "Expected mine areas (week 1)": expected,
+                "Actual mine areas (RELand)": actual,
+                "Actual ÷ expected": ratio,
+                "Zones surveyed": surveyed,
+                "Total zones": total_zones,
+            }
+        )
+    df = pd.DataFrame(rows).sort_values("Actual ÷ expected", ascending=False).reset_index(drop=True)
+    return df
+
+
+def _plot_expected_vs_actual_by_municipality(df: pd.DataFrame) -> plt.Figure:
+    """Single horizontal grouped-bar chart comparing expected vs actual mine areas, sorted by actual ÷ expected."""
+    fig, ax = plt.subplots(figsize=(9.6, 6.8), facecolor="#ffffff")
+    ax.set_facecolor("#ffffff")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    y = np.arange(len(df))[::-1]
+    h = 0.36
+    exp_vals = df["Expected mine areas (week 1)"].to_numpy(dtype=float)
+    act_vals = df["Actual mine areas (RELand)"].to_numpy(dtype=float)
+
+    ax.barh(y + h / 2.0, exp_vals, height=h, color="#64748b", alpha=0.88, label="Expected (week-1 risk model)")
+    ax.barh(y - h / 2.0, act_vals, height=h, color="#b5651d", alpha=0.90, label="Actual (RELand labels)")
+
+    max_x = float(max(exp_vals.max(), act_vals.max(), 1.0))
+    for yi, (_, row) in zip(y, df.iterrows()):
+        x_end = max(float(row["Expected mine areas (week 1)"]), float(row["Actual mine areas (RELand)"]))
+        ratio_txt = f"{float(row['Actual ÷ expected']):.2f}×"
+        surv_txt = f"{int(row['Zones surveyed'])} of {int(row['Total zones'])} zones surveyed"
+        ax.text(
+            x_end + 1.1,
+            yi,
+            f"{ratio_txt}  ({surv_txt})",
+            va="center",
+            fontsize=8.3,
+            color="#181816",
+        )
+
+    ax.set_yticks(y)
+    ax.set_yticklabels(df["Municipality"].astype(str), fontsize=9.2)
+    ax.tick_params(axis="x", labelsize=9.0)
+    ax.set_xlim(0, max_x + 28.0)
+    ax.set_xlabel("Mine areas", fontsize=9.2)
+    ax.set_title(
+        "Expected vs. Actual Mine Areas by Municipality (sorted by actual ÷ expected)",
+        fontsize=10.8,
+        fontweight="bold",
+        pad=28,
+    )
+    ax.legend(
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.01),
+        ncol=2,
+        frameon=False,
+        fontsize=9.2,
+    )
+    ax.grid(axis="x", linestyle=":", alpha=0.45)
+    fig.tight_layout()
+    return fig
+
+
 def _load_full_season_reviews(root_str: str) -> pd.DataFrame:
     """Read runs/season_reviews.csv including mined and reference columns (Evaluation screen only)."""
     path = Path(root_str) / "runs" / "season_reviews.csv"
@@ -860,18 +1081,22 @@ def render_evaluation(root: Path) -> None:
     n_seeds = int(policy_runs["seed"].nunique()) if not policy_runs.empty else 0
 
     eval_sections = [
+        "🎯 The Five Goals (paper, Table 1)",
         "🔬 Policies & Forecast Coverage (§9.3–9.5)",
         "🛡️ Fault-Injection Scenarios (§10)",
         "🧪 Two Fixes Tested (140 Seasons, S8)",
         "🤖 Agent vs. Coded Rules & Seed-0 Truth (§9.2)",
+        "⚖️ Expected vs. Actual Mine Areas",
         "👨‍✈️ Domain-Expert Audit (expert_review.csv)",
         "🖼️ Notebook Figures & Governance Docs",
     ]
+    st.session_state.setdefault("eval_main_sec", eval_sections[0])
+    if st.session_state["eval_main_sec"] not in eval_sections:
+        st.session_state["eval_main_sec"] = eval_sections[0]
     eval_sec = (
         st.segmented_control(
             "Evaluation section",
             options=eval_sections,
-            default=eval_sections[0],
             required=True,
             width="stretch",
             label_visibility="collapsed",
@@ -881,6 +1106,19 @@ def render_evaluation(root: Path) -> None:
     )
 
     if eval_sec == eval_sections[0]:
+        st.subheader("The five goals (paper, Table 1)")
+        log_df = load_saved_log(str(root))
+        goals_df = build_five_goals_table(policy_records, scenario_records, full_reviews, log_df)
+        st.dataframe(goals_df, width="stretch", hide_index=True)
+        st.caption(
+            "Computed from the main policy's 20 saved seasons (seeds 0 to 19, no injected scenario), the rule-of-thumb "
+            "plan's 20 seasons, the stale-or-corrupted-feed scenario, and the saved agent season. Intervals are 95%, "
+            "from the t distribution over the 20 seasons; *p* is a two-sided sign test on the seeds that differ; the "
+            "forecast's interval is the exact binomial one. \"4 of 5\" and the **Holds?** column are the paper's "
+            "judgements (Table 1 of `module_summary.pdf`)."
+        )
+
+    elif eval_sec == eval_sections[1]:
         # 1. Policies compared over 20 seeds (notebook section 9.3)
         st.subheader("1. The policies compared over 20 seeds (notebook section 9.3)")
         if policy_runs.empty:
@@ -1021,7 +1259,7 @@ def render_evaluation(root: Path) -> None:
                 st.markdown("**Share of clearance days spent on land without mines:**")
                 st.dataframe(share_df, width="stretch")
 
-    elif eval_sec == eval_sections[1]:
+    elif eval_sec == eval_sections[2]:
         # 4. Injected scenarios (notebook section 10)
         st.subheader("4. The injected scenarios: Fault-Injection Stress-Test Studio (notebook section 10)")
         if scenario_runs.empty or policy_runs.empty:
@@ -1161,7 +1399,7 @@ def render_evaluation(root: Path) -> None:
                     if text_cols.shape[1]:
                         st.dataframe(text_cols.head(5), width="stretch")
 
-    elif eval_sec == eval_sections[2]:
+    elif eval_sec == eval_sections[3]:
         # 4b. Two fixes, tested (140 seasons, experiments/ & supplement S8)
         st.subheader("4b. Two fixes, tested (140 seasons, `experiments/` & supplement S8)")
         settings_df, paired_df, forecast_df = _load_two_fixes_tables(str(root))
@@ -1301,7 +1539,7 @@ def render_evaluation(root: Path) -> None:
             with st.expander("Read `experiments/README.md` (protocol, results & caveats as written)"):
                 st.markdown(exp_readme.read_text(encoding="utf-8"))
 
-    elif eval_sec == eval_sections[3]:
+    elif eval_sec == eval_sections[4]:
         # 5. The agent against the coded rules (notebook section 9.2)
         st.subheader("5. The agent against the coded rules (notebook section 9.2)")
         agent_model = run_info.get("model", "saved model")
@@ -1489,7 +1727,53 @@ def render_evaluation(root: Path) -> None:
                     st.markdown("**Risk rankings evaluated against each municipality's own labels (section 6.1):**")
                     st.dataframe(summary_rank.round(3), width="stretch")
 
-    elif eval_sec == eval_sections[4]:
+    elif eval_sec == eval_sections[5]:
+        # Expected vs. actual mine areas by municipality (paper fairness finding; supplement Table S12)
+        st.subheader("Expected vs. actual mine areas, by municipality")
+        evaluation = get_evaluation_objects(root)
+        result = evaluation.get("result")
+        if result is None:
+            st.info("Season result unavailable; cannot compare expected vs. actual mine areas.")
+        else:
+            ev_df = build_expected_vs_actual_table(bundle, result)
+            sonson = ev_df.loc[ev_df["Municipality"] == "Sonsón"].iloc[0]
+            st.markdown(
+                f"The totals agree, but single places are far off. Sonsón held {int(sonson['Actual mine areas (RELand)'])} "
+                f"mine areas where the model expected {float(sonson['Expected mine areas (week 1)']):.1f}, and the "
+                "main policy sent no team there in any of its 20 seasons (supplement, Table S12). "
+                "The plan follows the chances, so people in a place the model underrates wait longest."
+            )
+            fig_ev = _plot_expected_vs_actual_by_municipality(ev_df)
+            st.pyplot(fig_ev)
+            plt.close(fig_ev)
+
+            disp_df = ev_df.copy()
+            disp_df["Expected mine areas (week 1)"] = disp_df["Expected mine areas (week 1)"].map(lambda v: f"{v:.1f}")
+            disp_df["Actual mine areas (RELand)"] = disp_df["Actual mine areas (RELand)"].map(lambda v: f"{int(v)}")
+            disp_df["Actual ÷ expected"] = disp_df["Actual ÷ expected"].map(lambda v: f"{v:.2f}×")
+            disp_df["Zones surveyed in agent's season"] = [
+                f"{int(s)} of {int(t)}" for s, t in zip(ev_df["Zones surveyed"], ev_df["Total zones"])
+            ]
+            disp_df = disp_df.drop(columns=["Zones surveyed", "Total zones"])
+
+            tot_exp = float(ev_df["Expected mine areas (week 1)"].sum())
+            tot_act = int(ev_df["Actual mine areas (RELand)"].sum())
+            tot_surv = int(ev_df["Zones surveyed"].sum())
+            tot_zones = int(ev_df["Total zones"].sum())
+            totals_row = pd.DataFrame(
+                [
+                    {
+                        "Municipality": "All 15 municipalities",
+                        "Expected mine areas (week 1)": f"{tot_exp:.0f}",
+                        "Actual mine areas (RELand)": f"{tot_act}",
+                        "Actual ÷ expected": f"{(tot_act / tot_exp):.2f}×" if tot_exp > 0 else "—",
+                        "Zones surveyed in agent's season": f"{tot_surv} of {tot_zones}",
+                    }
+                ]
+            )
+            st.dataframe(pd.concat([disp_df, totals_row], ignore_index=True), width="stretch", hide_index=True)
+
+    elif eval_sec == eval_sections[6]:
         # 6. The expert review (runs/expert_review.csv)
         st.subheader("6. Domain-Expert Review & Case-Study Audit Studio (`runs/expert_review.csv`)")
         expert_path = root / "runs" / "expert_review.csv"
@@ -1637,10 +1921,17 @@ def render_evaluation(root: Path) -> None:
 
             # Default to w46_SAB-0214_v1, one of the two reviews the expert judged an error
             default_exp_idx = next((i for i in exp_indices if expert_df.iloc[i]["item"] == "w46_SAB-0214_v1"), 0)
+            target_exp_area = st.session_state.pop("eval_target_expert_area", None)
+            if target_exp_area is not None:
+                m_exp = expert_df.index[expert_df["area_id"].astype(str) == str(target_exp_area)].tolist()
+                if m_exp:
+                    st.session_state["eval_expert_case_select"] = int(m_exp[0])
+            st.session_state.setdefault("eval_expert_case_select", default_exp_idx)
+            if st.session_state["eval_expert_case_select"] not in exp_indices:
+                st.session_state["eval_expert_case_select"] = default_exp_idx
             sel_exp_idx = st.selectbox(
                 "Select an expert-judged dossier review or situation report:",
                 options=exp_indices,
-                index=default_exp_idx,
                 format_func=_fmt_exp_row,
                 key="eval_expert_case_select",
             )
@@ -1701,7 +1992,7 @@ def render_evaluation(root: Path) -> None:
                 "Once added, this table will load and display it automatically."
             )
 
-    elif eval_sec == eval_sections[5]:
+    elif eval_sec == eval_sections[7]:
         # 7. The notebook's figures (figures/*.png)
         st.subheader("7. The notebook's figures (`figures/*.png`)")
         figures_dir = root / "figures"

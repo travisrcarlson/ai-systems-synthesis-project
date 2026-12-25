@@ -90,11 +90,13 @@ def render_plan_and_forecast(root: Path) -> None:
         "⏳ Completion Forecast (P10 / P50 / P90)",
         "🗺️ Regional Planning Map",
     ]
+    st.session_state.setdefault("plan_main_sec", plan_sections[0])
+    if st.session_state["plan_main_sec"] not in plan_sections:
+        st.session_state["plan_main_sec"] = plan_sections[0]
     plan_sec = (
         st.segmented_control(
             "Plan & forecast section",
             options=plan_sections,
-            default=plan_sections[0],
             required=True,
             width="stretch",
             label_visibility="collapsed",

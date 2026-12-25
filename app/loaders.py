@@ -57,6 +57,7 @@ HUMAN_AREA_STATUS = {
 }
 
 # Sidebar screen labels and cross-screen navigation callbacks (`on_click`)
+SCREEN_TOUR = "🧭 Guided Tour"
 SCREEN_OVERVIEW = "Command & Planning Overview"
 SCREEN_PIPELINE = "🔄 Land Release & Clearance Pipeline"
 SCREEN_LIBRARY = "📚 Literature, Standards & Governance Library"
@@ -68,6 +69,43 @@ SCREEN_SITREPS = "5. Weekly Situation Reports"
 SCREEN_PUBLIC = "6. Public Summary"
 SCREEN_EVAL = "7. Evaluation (Hidden Truth)"
 SCREEN_ABOUT = "8. About & Data Rules"
+
+EVAL_SECTION_LABELS = {
+    "five_goals": "🎯 The Five Goals (paper, Table 1)",
+    "policies": "🔬 Policies & Forecast Coverage (§9.3–9.5)",
+    "scenarios": "🛡️ Fault-Injection Scenarios (§10)",
+    "two_fixes": "🧪 Two Fixes Tested (140 Seasons, S8)",
+    "agent": "🤖 Agent vs. Coded Rules & Seed-0 Truth (§9.2)",
+    "expected_actual": "⚖️ Expected vs. Actual Mine Areas",
+    "expert_audit": "👨‍✈️ Domain-Expert Audit (expert_review.csv)",
+    "figures_docs": "🖼️ Notebook Figures & Governance Docs",
+}
+
+
+def nav_to_overview_week(week: int = 30) -> None:
+    """Switch the sidebar view to Command & Planning Overview at `week`."""
+    st.session_state["app_nav_screen"] = SCREEN_OVERVIEW
+    st.session_state["total_dash_week"] = int(min(max(int(week), 1), 52))
+
+
+def nav_to_plan_section(section_label: str) -> None:
+    """Switch the sidebar view to Plan & Completion Forecast on `section_label`."""
+    st.session_state["app_nav_screen"] = SCREEN_PLAN
+    st.session_state["plan_main_sec"] = str(section_label)
+
+
+def nav_to_public_section(section_label: str = "🗺️ Municipal Overview Board") -> None:
+    """Switch the sidebar view to Public Summary on `section_label`."""
+    st.session_state["app_nav_screen"] = SCREEN_PUBLIC
+    st.session_state["public_main_sec"] = str(section_label)
+
+
+def nav_to_evaluation(section_key: str, expert_area: str | None = None) -> None:
+    """Switch the sidebar view to Evaluation on the requested section (and optional expert-review area)."""
+    st.session_state["app_nav_screen"] = SCREEN_EVAL
+    st.session_state["eval_main_sec"] = EVAL_SECTION_LABELS[section_key]
+    if expert_area:
+        st.session_state["eval_target_expert_area"] = str(expert_area)
 
 
 def nav_to_pipeline(area_id: str | None = None, week: int = 52, stage: int = 4) -> None:

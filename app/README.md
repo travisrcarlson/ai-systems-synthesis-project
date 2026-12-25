@@ -17,6 +17,9 @@ the people in the programme would.
 
 Screens marked *restricted* carry the heading "Inside the twin (restricted)".
 
+- **🧭 Guided Tour** (*restricted*, opens first): ten stops in the order of the defense (naming one zone, `SAB-Z02`,
+  and two areas, `SAB-0246` and `SAB-0214`, with no Evaluation results shown). Draws immediately and loads the saved
+  season at the bottom of the page so every stop opens at once.
 - **Command & Planning Overview** (*restricted*): the season at a chosen week (zones declared free, areas released,
   sign-offs, plans), an interactive map of the twin's cell grid (defaulting to the risk model's chance in force in
   the selected week and distinguishing unflagged areas in surveyed zones from unsurveyed zones), the risk model's
@@ -40,9 +43,10 @@ Screens marked *restricted* carry the heading "Inside the twin (restricted)".
 - **5. Weekly Situation Reports** (*restricted*): each week's draft, the facts it was given and the figure check.
 - **6. Public Summary**: segmented views for `twin.municipal_summary()` only (overview board, municipal fact-sheet
   cards, and summary table); no zone, area or team named; victims as municipal counts.
-- **7. Evaluation (Hidden Truth)**: segmented views for the 20-seed replay, forecast coverage, critical failures,
-  injected scenarios, the 140-season two-fixes test (`runs/experiments/` and supplement S8), the agent against the
-  coded rules, seed-0 field truth, the domain-expert audit, and the notebook's figures (including
+- **7. Evaluation (Hidden Truth)**: segmented views starting with the five goals summary table (paper, Table 1),
+  then the 20-seed replay, forecast coverage, critical failures, injected scenarios, the 140-season two-fixes test
+  (`runs/experiments/` and supplement S8), the agent against the coded rules, seed-0 field truth, expected vs. actual
+  mine areas by municipality, the domain-expert audit, and the notebook's figures (including
   `architecture_paper.png`) and documentation, under "The simulation's hidden truth, for evaluation only".
 - **8. About & Data Rules**: what the application is, the data rules, how it was made, the run it shows, and a scan
   of its own code.
@@ -106,4 +110,5 @@ rendering across navigation views) from the repository's root:
   signs off, one attribution in the library, and this note. On 23 December 2026, Claude brought the library screen's
   wording into line with the revised paper and risk register, and added a test that keeps them in step. On 25
   December 2026, Claude reviewed Travis's latest changes with Antigravity (the two-fixes results, and one view at a
-  time on Screens 3, 4 and 6) and wrote the brief from which Travis and Antigravity corrected them.
+  time on Screens 3, 4 and 6) and wrote the brief from which Travis and Antigravity corrected them and added the five
+  goals, the comparison by municipality and the guided tour.

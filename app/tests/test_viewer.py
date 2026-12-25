@@ -34,9 +34,9 @@ import screen_log
 
 
 def main() -> None:
-    # 1. Compile all 18 top-level modules in app/ plus this test file
+    # 1. Compile all 19 top-level modules in app/ plus this test file
     py_files = sorted(APP.glob("*.py"))
-    assert len(py_files) == 18, f"Expected 18 py files in app/, got {len(py_files)}"
+    assert len(py_files) == 19, f"Expected 19 py files in app/, got {len(py_files)}"
     for p in py_files + [Path(__file__)]:
         py_compile.compile(str(p), doraise=True)
         if p in py_files and p.name != "screen_about.py":
@@ -251,16 +251,68 @@ def main() -> None:
             assert not at.exception, f"Screen 6 segment {opt!r} exception: {at.exception}"
         print("SCREEN_6_OK")
 
-        # Screen 7: Evaluation (Hidden Truth) — iterate through all 6 segmented sections
+        # Screen 7: Evaluation (Hidden Truth) — iterate through all 8 segmented sections & check Table 1 + fairness
         at.sidebar.radio[0].set_value("7. Evaluation (Hidden Truth)").run()
         assert not at.exception, f"Screen 7 exception: {at.exception}"
         assert "eval_main_sec" in at.session_state
         eval_seg = at.segmented_control(key="eval_main_sec")
-        assert len(eval_seg.options) == 6
+        assert len(eval_seg.options) == 8, eval_seg.options
         for opt in list(eval_seg.options):
             at.segmented_control(key="eval_main_sec").set_value(opt).run()
             assert not at.exception, f"Screen 7 segment {opt!r} exception: {at.exception}"
-        print("SCREEN_7_ALL_6_SEGMENTS_OK")
+
+        # Verify Five Goals (Table 1) computed figures exactly match the paper
+        pol_recs, scen_recs = screen_evaluation._load_replay_records(str(ROOT))
+        full_revs = screen_evaluation._load_full_season_reviews(str(ROOT))
+        goals_df = screen_evaluation.build_five_goals_table(pol_recs, scen_recs, full_revs, log_df)
+        expected_results = [
+            "12.6 (11.7–13.5); rule of thumb 0; p < .001",
+            "10.8 (10.1–11.4); rule of thumb 11.0; p = .63",
+            "1.40 (0.82–1.98)",
+            "1.15 (0.54–1.76)",
+            "4 of 5; 38 of 80 inflated reports queried",
+            "47 of 66, 71% (59–82%); target about 90%",
+            "None; sign-offs simulated",
+        ]
+        assert goals_df["Result"].tolist() == expected_results, goals_df["Result"].tolist()
+        assert goals_df["Holds?"].tolist() == ["In part", "", "No", "", "In part", "In part", "Mechanics only"]
+
+        # Verify Expected vs. Actual Mine Areas figures (Sonsón, Chigorodó, totals)
+        eval_objs = loaders.get_evaluation_objects(ROOT)
+        ev_df = screen_evaluation.build_expected_vs_actual_table(bundle, eval_objs["result"])
+        sonson = ev_df.loc[ev_df["Municipality"] == "Sonsón"].iloc[0]
+        chigo = ev_df.loc[ev_df["Municipality"] == "Chigorodó"].iloc[0]
+        assert round(float(sonson["Expected mine areas (week 1)"]), 1) == 14.7, sonson
+        assert int(sonson["Actual mine areas (RELand)"]) == 66, sonson
+        assert int(sonson["Zones surveyed"]) == 0 and int(sonson["Total zones"]) == 59, sonson
+        assert round(float(chigo["Expected mine areas (week 1)"]), 1) == 8.7, chigo
+        assert int(chigo["Actual mine areas (RELand)"]) == 1, chigo
+        assert round(float(ev_df["Expected mine areas (week 1)"].sum())) == 294
+        assert int(ev_df["Actual mine areas (RELand)"].sum()) == 289
+        print("SCREEN_7_ALL_8_SEGMENTS_AND_METRICS_OK")
+
+        # Guided Tour: verify all 10 stops open the right screen, view, and selection
+        tour_expectations = [
+            ("tour_stop_1", loaders.SCREEN_OVERVIEW, lambda: at.session_state["total_dash_week"] == 30),
+            ("tour_stop_2", loaders.SCREEN_PLAN, lambda: at.session_state["plan_main_sec"] == "⚖️ Optimised Plan vs. Rule of Thumb"),
+            ("tour_stop_3", loaders.SCREEN_LOG, lambda: at.session_state["log_main_sec"] == "📖 Story of One Operational Zone" and at.session_state["log_story_zone_select"] == "SAB-Z02"),
+            ("tour_stop_4", loaders.SCREEN_REVIEWS, lambda: at.session_state["reviews_main_sec"] == "📄 Read Sign-Off Sheet" and "SAB-0246" in at.selectbox(key="reviews_sheet_select_idx").format_func(at.session_state["reviews_sheet_select_idx"])),
+            ("tour_stop_5", loaders.SCREEN_EVAL, lambda: at.session_state["eval_main_sec"] == loaders.EVAL_SECTION_LABELS["five_goals"]),
+            ("tour_stop_6", loaders.SCREEN_EVAL, lambda: at.session_state["eval_main_sec"] == loaders.EVAL_SECTION_LABELS["expected_actual"]),
+            ("tour_stop_7", loaders.SCREEN_EVAL, lambda: at.session_state["eval_main_sec"] == loaders.EVAL_SECTION_LABELS["expert_audit"] and "SAB-0214" in at.selectbox(key="eval_expert_case_select").format_func(at.session_state["eval_expert_case_select"])),
+            ("tour_stop_8", loaders.SCREEN_EVAL, lambda: at.session_state["eval_main_sec"] == loaders.EVAL_SECTION_LABELS["scenarios"]),
+            ("tour_stop_9", loaders.SCREEN_EVAL, lambda: at.session_state["eval_main_sec"] == loaders.EVAL_SECTION_LABELS["two_fixes"]),
+            ("tour_stop_10", loaders.SCREEN_PUBLIC, lambda: at.session_state["public_main_sec"] == "🗺️ Municipal Overview Board"),
+        ]
+        for btn_key, expected_screen, check_fn in tour_expectations:
+            at.sidebar.radio[0].set_value(loaders.SCREEN_TOUR).run()
+            assert not at.exception, f"Tour exception before {btn_key}: {at.exception}"
+            assert at.sidebar.radio[0].options[0] == loaders.SCREEN_TOUR
+            at.button(key=btn_key).click().run()
+            assert not at.exception, f"Tour stop {btn_key} exception: {at.exception}"
+            assert at.session_state["app_nav_screen"] == expected_screen, (btn_key, at.session_state["app_nav_screen"])
+            assert check_fn(), f"Tour stop {btn_key} state check failed"
+        print("GUIDED_TOUR_ALL_10_STOPS_OK")
 
         warnings_text = warn_buf.getvalue().strip()
         assert "widget with key" not in warnings_text.lower(), f"Session state warning found:\n{warnings_text}"

@@ -533,11 +533,11 @@ def render_total_dashboard(root: Path) -> None:
     # Top Week Slider & Model Provenance Bar
     c_sl, c_meta = st.columns([2, 3])
     with c_sl:
+        st.session_state.setdefault("total_dash_week", 52)
         week = st.slider(
             "Select week of the season (1 to 52)",
             min_value=1,
             max_value=52,
-            value=52,
             step=1,
             key="total_dash_week",
         )

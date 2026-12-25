@@ -26,6 +26,7 @@ import screen_plan
 import screen_public
 import screen_reviews
 import screen_sitreps
+import screen_tour
 
 st.set_page_config(
     page_title="Antioquia Land Release Programme",
@@ -57,6 +58,7 @@ def main() -> None:
         st.caption("52-Week Programme Viewer · 15 Municipalities")
 
         screens = [
+            "🧭 Guided Tour",
             "Command & Planning Overview",
             "🔄 Land Release & Clearance Pipeline",
             "📚 Literature, Standards & Governance Library",
@@ -82,7 +84,9 @@ def main() -> None:
             "Local read-only viewer (simulated season, not for field use)."
         )
 
-    if choice.startswith("Command"):
+    if choice.startswith("🧭"):
+        screen_tour.render_guided_tour(ROOT)
+    elif choice.startswith("Command"):
         screen_dashboard.render_total_dashboard(ROOT)
     elif choice.startswith("🔄"):
         clearance_pipeline.render_clearance_pipeline_studio(ROOT)
