@@ -17,9 +17,9 @@ the people in the programme would.
 
 Screens marked *restricted* carry the heading "Inside the twin (restricted)".
 
-- **🧭 Guided Tour** (*restricted*, opens first): ten stops in the order of the defense (naming one zone, `SAB-Z02`,
-  and two areas, `SAB-0246` and `SAB-0214`, with no Evaluation results shown). Draws immediately and loads the saved
-  season at the bottom of the page so every stop opens at once.
+- **🧭 Guided Tour** (*restricted*, opens first): ten stops, from the season's map to its evaluation and the public
+  summary (naming one zone, `SAB-Z02`, and two areas, `SAB-0246` and `SAB-0214`, with no Evaluation results shown).
+  Draws immediately and loads the saved season at the bottom of the page so every stop opens at once.
 - **Command & Planning Overview** (*restricted*): the season at a chosen week (zones declared free, areas released,
   sign-offs, plans), an interactive map of the twin's cell grid (defaulting to the risk model's chance in force in
   the selected week and distinguishing unflagged areas in surveyed zones from unsurveyed zones), the risk model's
@@ -64,8 +64,9 @@ streamlit run app.py
 ```
 
 Run `streamlit run app.py` from inside `app/` so that `app/.streamlit/config.toml` (`address = "localhost"`,
-`gatherUsageStats = false`) applies. The first screen rebuilds the season from the saved reviews and reports once
-(`client=None`, no key), which takes about two minutes; after that, screens open at once.
+`gatherUsageStats = false`) applies. The first screen, the guided tour, opens at once and rebuilds the season from the
+saved reviews and reports while you read it (`client=None`, no key), which takes about two minutes the first time;
+after that, screens open at once.
 
 To run the read-only automated viewer check suite (syntax, self-check scans, map/timeline invariants, and screen
 rendering across navigation views) from the repository's root:
@@ -111,4 +112,5 @@ rendering across navigation views) from the repository's root:
   wording into line with the revised paper and risk register, and added a test that keeps them in step. On 25
   December 2026, Claude reviewed Travis's latest changes with Antigravity (the two-fixes results, and one view at a
   time on Screens 3, 4 and 6) and wrote the brief from which Travis and Antigravity corrected them and added the five
-  goals, the comparison by municipality and the guided tour.
+  goals, the comparison by municipality and the guided tour; Claude then checked the result and corrected the tour's
+  wording.

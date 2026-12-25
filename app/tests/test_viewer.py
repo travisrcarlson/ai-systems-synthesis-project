@@ -31,6 +31,7 @@ import loaders
 import ordnance_library
 import screen_evaluation
 import screen_log
+import screen_tour
 
 
 def main() -> None:
@@ -67,6 +68,12 @@ def main() -> None:
     assert screen_evaluation._format_p(0.00003) == "p < .001"
     assert screen_evaluation._format_p(0.0654) == "p = .07"
 
+    # The guided tour describes the rule of thumb as twin/planner.py and Screen 2 do, and names whose labels it means
+    tour_texts = {stop["title"].split(".")[0]: stop["text"] for stop in screen_tour.TOUR_STOPS}
+    assert len(tour_texts) == 10, tour_texts
+    assert "most expected mine areas first" in tour_texts["2"] and "per day" not in tour_texts["2"], tour_texts["2"]
+    assert "RELand's labels" in tour_texts["6"], tour_texts["6"]
+
     fig_t = literature_library.plot_literature_traceability_diagram()
     plt.close(fig_t)
 
@@ -96,7 +103,15 @@ def main() -> None:
         assert not self_check_df["Result"].astype(str).str.contains("❌").any(), self_check_df
         print("SCREEN_8_OK")
 
-        # Screen 0: Command & Planning Overview (warms cached bundle once)
+        # Guided Tour from cold: every stop is drawn, the season loads at its end, and no loading note is left behind
+        at.sidebar.radio[0].set_value(loaders.SCREEN_TOUR).run()
+        assert not at.exception, f"Guided Tour exception: {at.exception}"
+        assert sum(str(b.key).startswith("tour_stop_") for b in at.button) == 10
+        assert loaders.peek_twin_bundle(ROOT) is not None, "Expected the tour to load the season"
+        assert not any("Loading" in c.value for c in at.caption), [c.value for c in at.caption]
+        print("GUIDED_TOUR_FROM_COLD_OK")
+
+        # Screen 0: Command & Planning Overview (the season is loaded by now)
         at.sidebar.radio[0].set_value("Command & Planning Overview").run()
         assert not at.exception, f"Overview exception: {at.exception}"
         metric_labels = [m.label for m in at.metric]

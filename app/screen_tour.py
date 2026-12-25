@@ -1,4 +1,4 @@
-"""Guided Tour: ten stops in the order of the defense (Inside the twin, restricted).
+"""Guided Tour: ten stops, from the season's map to its evaluation and the public summary (Inside the twin, restricted).
 
 Draws all ten stops immediately without waiting for the 2-minute season rebuild, then warms
 the cached twin bundle at the very end of the page so subsequent stops open right away.
@@ -30,7 +30,7 @@ TOUR_STOPS = [
     },
     {
         "title": "2. The first plan beside the rule of thumb",
-        "text": "Compare the week-1 integer programme against the rule of thumb that orders zones by expected mine areas per day.",
+        "text": "Compare the week-1 integer programme with the rule of thumb, which works the zones with the most expected mine areas first.",
         "button": "Open Plan vs. Rule of Thumb",
         "on_click": nav_to_plan_section,
         "args": ("⚖️ Optimised Plan vs. Rule of Thumb",),
@@ -58,7 +58,7 @@ TOUR_STOPS = [
     },
     {
         "title": "6. Expected and actual mine areas",
-        "text": "Compare what the risk model expected at the start of the season with the labels in each of the 15 municipalities.",
+        "text": "Compare the mine areas the risk model expected at the start of the season with RELand's labels, in each of the 15 municipalities.",
         "button": "Open Expected vs. Actual",
         "on_click": nav_to_evaluation,
         "args": ("expected_actual",),
@@ -97,8 +97,8 @@ TOUR_STOPS = [
 def render_guided_tour(root: Path) -> None:
     restricted_header(
         "Guided Tour",
-        "Ten stops in the order of the defense. This screen names one zone (SAB-Z02) and two areas "
-        "(SAB-0246, SAB-0214), so it stays inside the twin. No Evaluation results are shown here.",
+        "Ten stops, from the season's map to its evaluation and the public summary. This screen names one zone "
+        "(SAB-Z02) and two areas (SAB-0246, SAB-0214), so it stays inside the twin. No Evaluation results are shown here.",
     )
     st.markdown(
         "Use the buttons below to step through the simulated season in order. "
@@ -124,8 +124,10 @@ def render_guided_tour(root: Path) -> None:
 
     st.divider()
     if peek_twin_bundle(root) is None:
-        st.caption("Loading the saved season in the background so every stop opens at once…")
+        note = st.empty()
+        note.caption("Loading the saved season, so that every stop opens at once…")
         get_twin_bundle(root)
+        note.empty()
         st.success("Season loaded. Every stop above will now open immediately.")
     else:
         st.caption("Season already loaded in memory — every stop above opens immediately.")
