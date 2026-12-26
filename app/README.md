@@ -51,6 +51,48 @@ Screens marked *restricted* carry the heading "Inside the twin (restricted)".
 - **8. About & Data Rules**: what the application is, the data rules, how it was made, the run it shows, and a scan
   of its own code.
 
+## What it looks like
+
+Seven pictures of the application, for a reader who doesn't run it. The season in them is simulated; the victim counts
+are real, from Colombia's open data. Pictures marked *restricted* come from screens headed "Inside the twin
+(restricted)", which in real use would stay inside the programme.
+
+**The map at week 30** (*restricted*, Command & Planning Overview). The darker a cell, the higher the risk model's chance
+of mines: where to look first, not evidence about an area. The blue and green cells have been released.
+
+![Map of the 15 municipalities at week 30, shaded by the risk model's chance of mines, with released areas on top](pictures/1_map_week_30.png)
+
+**The first plan** (*restricted*, Screen 2). Fourteen zones across and the season's months down, as worked out in week 1.
+A new plan follows each month.
+
+![The first plan: fourteen zones by month, with survey, clearance or both](pictures/2_first_plan.png)
+
+**A sign-off sheet** (*restricted*, Screen 4). Area `SAB-0246` in week 30: the whole sheet, and its end enlarged. The
+decision is left for a person.
+
+![A whole sign-off sheet beside its rule check and its empty decision and signature lines](pictures/3_signoff_sheet.png)
+
+**The figure check on a weekly report** (*restricted*, Screen 5). Week 20: six of the report's nine sentences, and the
+facts they were checked against.
+
+![Six sentences with every number highlighted in green, beside the week's facts](pictures/4_weekly_report.png)
+
+**The public fact sheets** (Screen 6). Two of the 15 municipalities at the season's end, with no zone, area, team or
+coordinate.
+
+![Public fact sheets for El Carmen de Viboral and Granada, with counts by municipality only](pictures/5_public_fact_sheets.png)
+
+**The funding shock** (Screen 7, for evaluation only). Three of the four clearance teams and two of the four survey teams
+stand down for three months from week 14. On average over the same 20 seasons, 2.3 fewer mine areas are cleared and 1.7
+fewer zones are declared free.
+
+![Mine areas cleared and zones declared free, week by week, with and without the funding shock](pictures/6_funding_shock.png)
+
+**The expert review** (Screen 7, for evaluation only). Travis's verdicts on 14 of the agent's reviews and six of its
+weekly reports.
+
+![Twelve of 14 reviews judged acceptable, two flagged as errors, and six of six weekly reports judged accurate](pictures/7_expert_review.png)
+
 ## How to run it
 
 From the repository's root in PowerShell, with Python 3.13:
@@ -113,4 +155,5 @@ rendering across navigation views) from the repository's root:
   December 2026, Claude reviewed Travis's latest changes with Antigravity (the two-fixes results, and one view at a
   time on Screens 3, 4 and 6) and wrote the brief from which Travis and Antigravity corrected them and added the five
   goals, the comparison by municipality and the guided tour; Claude then checked the result and corrected the tour's
-  wording and one label in the library.
+  wording and one label in the library. On 26 December 2026, Claude added the pictures in this file, taken
+  from the running application.
