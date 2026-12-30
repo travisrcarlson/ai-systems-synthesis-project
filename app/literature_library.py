@@ -313,7 +313,7 @@ LITERATURE_CATALOGUE: list[dict] = [
         "year": "2021",
         "category": "AI documentation and governance",
         "title": "Datasheets for datasets",
-        "authors": "Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé III, H., & Crawford, K.",
+        "authors": "Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé, H., III, & Crawford, K.",
         "venue": "Communications of the ACM, 64(12), 86–92",
         "doi_or_url": "https://doi.org/10.1145/3458723",
         "license_or_edition": "Journal article",
@@ -330,7 +330,7 @@ LITERATURE_CATALOGUE: list[dict] = [
         ),
         "modules": "docs/datasheets/01_victims.md, docs/datasheets/02_demining.md, docs/datasheets/03_reland.md, twin/data.py",
         "apa_citation": (
-            "Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé III, H., & Crawford, K. "
+            "Gebru, T., Morgenstern, J., Vecchione, B., Vaughan, J. W., Wallach, H., Daumé, H., III, & Crawford, K. "
             "(2021). Datasheets for datasets. Communications of the ACM, 64(12), 86–92. https://doi.org/10.1145/3458723"
         ),
         "bibtex": (
@@ -734,10 +734,10 @@ LITERATURE_CATALOGUE: list[dict] = [
         "codebase_grounding": (
             "Cited in `module_summary.pdf` alongside IMAS 09.30 (UNMAS, 2022) and Mine Action Review (2026, p. 116), "
             "which reports that the remaining mines in Colombia are predominantly improvised; the paper adds, from "
-            "Travis's own experience, that such tasks call for a Level 3+ operator. The twin's teams carry no "
-            "qualification levels (`twin/config.py`, `twin/core.py`). Before any field use, teams would need "
-            "qualification levels, spot tasks for single finds, and rules referring each find to an operator of the "
-            "right level."
+            "Travis's own experience, that some tasks need Level 3+ operators, while lower levels can handle many "
+            "others. The twin's teams carry no qualification levels (`twin/config.py`, `twin/core.py`). Before any "
+            "field use, teams would need qualification levels, spot tasks for single finds, and rules referring each "
+            "find to an operator of the right level."
         ),
         "modules": "module_summary.pdf, twin/config.py, twin/core.py, twin/planner.py",
         "apa_citation": (

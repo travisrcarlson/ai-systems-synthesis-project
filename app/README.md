@@ -140,20 +140,7 @@ rendering across navigation views) from the repository's root:
 
 ## How it was made
 
-- **The `twin/` package, rules, prompts and `integrated_system.ipynb`:** written by **Claude (Anthropic)** under
-  **Travis's** direction. **The paper, `module_summary.pdf`:** drafted by **Claude** to a design Travis approved,
-  and reviewed by him. Both as the repository's root `README.md` discloses.
-- **This application (`app/`):** built by **Travis** with **Google Antigravity**, reading the frozen `twin/` package
-  and the saved season outputs. **Reviewed and corrected by Claude (Anthropic)** at Travis's request. On 31
-  October 2026, Claude rebuilt the contamination categories on the national register, took the week-by-week states
-  from the twin's own records, corrected labels and counts, and checked the application's statements against the
-  twin and its sources. On 18 November 2026, Claude reviewed Travis's later changes with Antigravity (12 and 18
-  November: navigation and layout, the map's week-by-week chances, the ledger of decisions by role, the paper's
-  sources and the test suite) and corrected the ledger's count of decisions that cite a tool, its wording on who
-  signs off, one attribution in the library, and this note. On 23 December 2026, Claude brought the library screen's
-  wording into line with the revised paper and risk register, and added a test that keeps them in step. On 25
-  December 2026, Claude reviewed Travis's latest changes with Antigravity (the two-fixes results, and one view at a
-  time on Screens 3, 4 and 6) and wrote the brief from which Travis and Antigravity corrected them and added the five
-  goals, the comparison by municipality and the guided tour; Claude then checked the result and corrected the tour's
-  wording and one label in the library. On 26 December 2026, Claude added the pictures in this file, taken
-  from the running application.
+- **This application (`app/`):** built by Travis with Google Antigravity, an AI coding tool, reading the frozen `twin/`
+  package and the saved season outputs. Claude (Anthropic), his AI assistant, reviewed and corrected it at his request.
+- **The twin, the notebook and the paper:** the design, its main settings, the runs and the expert review are Travis's;
+  Claude worked as his AI assistant on the code and the drafting. The repository's root `README.md` says who did what.
