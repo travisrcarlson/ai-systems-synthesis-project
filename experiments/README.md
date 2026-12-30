@@ -1,6 +1,6 @@
 # Two fixes, tested
 
-The paper's evaluation names a fix for each failure it found. This folder tests two of them in the season replay. It sits beside the `twin/` package and changes nothing in it.
+The supplement's Table S12 names the change each failure case points to. This folder tests two of them in the season replay. It sits beside the `twin/` package and changes nothing in it.
 
 The settings, the measures and the rules for calling a fix an improvement were fixed before any result, and are kept below as they were written. The commit that adds them comes before the one that adds the results.
 

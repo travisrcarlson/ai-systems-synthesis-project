@@ -8,7 +8,7 @@ munitions", `rules/land_release_rules.md`): no device models, mechanisms or cali
 - In Colombia, the remaining mines are predominantly improvised, laid by non-state armed groups (Mine Action Review,
   2025, *Clearing the Mines 2025: Colombia*, p. 123; 2024, p. 118). IMAS 09.30 sets four EOD qualification levels
   (UNMAS, 2022, p. 2), with a parallel ladder for IEDD qualifications (Prater, 2023); the twin's teams carry no
-  qualification levels and its four review outcomes include no EOD spot task (`module_summary.pdf`).
+  qualification levels and its four review outcomes include no EOD call-out (`module_summary.pdf`).
 - The dossiers' statements are simulated by the twin's field and quoted by the reviewer agent in its evidence
   register (`runs/reviews/*_result.json`). They are grouped by the register's evidence class and by the source's
   reliability class, 1 to 7 (IMAS 08.10, §8.2, as `rules/land_release_rules.md` paraphrases it).
@@ -39,7 +39,7 @@ MAR_NOTE = (
     "IMAS 09.30 sets four EOD qualification levels and states that, generally, operators \"should deal only with those "
     "items and situations for which they have been trained and authorized in writing\" (UNMAS, 2022, p. 2), with a "
     "parallel ladder for IEDD qualifications (Prater, 2023). In this twin, teams (`S1–S4`, `C1–C4`) carry no "
-    "qualification levels and the four review outcomes include no EOD spot task (`module_summary.pdf`)."
+    "qualification levels and the four review outcomes include no EOD call-out (`module_summary.pdf`)."
 )
 
 # The register's three categories (column names as `twin/data.py` renames them)

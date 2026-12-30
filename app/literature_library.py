@@ -697,7 +697,7 @@ LITERATURE_CATALOGUE: list[dict] = [
             "Cited in `module_summary.pdf` (Evaluation and Reflection) for a structural gap in "
             "how the twin models people: the twin's teams (`twin/config.py`, `twin/core.py`) carry no EOD "
             "qualification levels, so its plans assume any clearance team can take any task, and the dossier "
-            "reviewer's four outcomes (`twin/rules.py`) include no EOD spot task for single finds."
+            "reviewer's four outcomes (`twin/rules.py`) include no EOD call-out for single finds."
         ),
         "modules": "module_summary.pdf, twin/config.py, twin/core.py, twin/rules.py",
         "apa_citation": (
@@ -736,7 +736,7 @@ LITERATURE_CATALOGUE: list[dict] = [
             "which reports that the remaining mines in Colombia are predominantly improvised; the paper adds, from "
             "Travis's own experience, that some tasks need Level 3+ operators, while lower levels can handle many "
             "others. The twin's teams carry no qualification levels (`twin/config.py`, `twin/core.py`). Before any "
-            "field use, teams would need qualification levels, spot tasks for single finds, and rules referring each "
+            "field use, teams would need qualification levels, EOD call-outs for single finds, and rules referring each "
             "find to an operator of the right level."
         ),
         "modules": "module_summary.pdf, twin/config.py, twin/core.py, twin/planner.py",

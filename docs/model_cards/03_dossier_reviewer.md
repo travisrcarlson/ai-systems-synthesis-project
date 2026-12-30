@@ -46,7 +46,7 @@ review of 14 of them (`runs/expert_review.csv`).
   hunter's report of a mule killed by an explosion, at a place he saw, recorded as indirect, class 5, where its true
   class is direct, class 4; the outcome, clearance, was right; sent back for the register to be corrected. SAB-0214:
   an object the team saw that looked like explosive ordnance, sent to clearance as the criteria say; in practice,
-  Travis answered, it would generally go first to an EOD spot task, an outcome the twin does not have.
+  Travis answered, it would generally go first to an EOD team, an outcome the twin does not have.
 - One more slip among the 12, with no effect on the outcome: at ABE-0324's second visit, the agent classed the
   president of the community action board as second-hand (class 5), where it had given her class 4 at the first visit,
   as her true class is.
